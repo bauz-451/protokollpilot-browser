@@ -157,6 +157,33 @@ await step("Word-Export erzeugt eine Datei", async () => {
   assert.ok(readFileSync(path).subarray(0, 2).toString() === "PK", "keine DOCX-Datei");
 });
 
+await step("Auszug nach § 34 Abs. 2 enthält nur ausgewählte TOPs", async () => {
+  await page.evaluate(() => {
+    window.__printed = [];
+    window.open = () => ({ document: { write: (h) => window.__printed.push(h), close() {}, querySelectorAll: () => [], images: [] }, focus() {}, print() {} });
+  });
+  const extract = async (tops, discussion) => {
+    await page.getByRole("button", { name: "Auszug (§ 34 Abs. 2)" }).click();
+    const dialog = page.getByRole("dialog", { name: /Auszug/ });
+    for (const t of tops) await dialog.getByLabel(new RegExp(`^TOP ${t} `)).check();
+    if (discussion) await dialog.getByLabel(/Diskussion und Wortbeiträge/).check();
+    await dialog.getByRole("button", { name: /Auszug als PDF/ }).click();
+    await page.waitForFunction(() => window.__printed.length > 0);
+    return page.evaluate(() => window.__printed.pop());
+  };
+  const only2 = await extract([2], false);
+  assert.match(only2, /Auszug aus der Sitzungsniederschrift/);
+  assert.match(only2, /TOP 2/);
+  assert.doesNotMatch(only2, /TOP 1</);
+  assert.ok(!only2.includes(MARKER), "Auszug enthält Inhalt aus anderem TOP");
+  assert.ok(!only2.includes("Anwesend gesamt"), "Auszug enthält Anwesenheit");
+  assert.ok(!only2.includes("Gespräche außerhalb der Tagesordnung"));
+  const top1 = await extract([1], false);
+  assert.ok(!top1.includes(MARKER), "Diskussion trotz Abwahl enthalten");
+  const top1Discussion = await extract([1], true);
+  assert.ok(top1Discussion.includes(MARKER), "Diskussion fehlt");
+});
+
 await step("Ordnersicherung ist verschlüsselt und lässt sich wieder öffnen", async () => {
   await page.evaluate(() => {
     window.__backupFiles = {};
