@@ -127,7 +127,9 @@ await step("Wissensbestand: Unterlagen lokal einlesen, Regeln, Vault-Export", as
     { name: "Mitbestimmung.pdf", mimeType: "application/pdf", buffer: pdf },
     { name: "Notiz.md", mimeType: "text/markdown", buffer: Buffer.from("# Notiz\n\n## Abschnitt A\n\nInhalt") },
     { name: "Setup.exe", mimeType: "application/octet-stream", buffer: Buffer.from("MZ") },
+    { name: "Plan.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer: readFileSync(new URL("../fixtures/beispiel.xlsx", import.meta.url)) },
   ]);
+  await page.getByText("Übernommen: Plan.xlsx").waitFor({ timeout: 20000 });
   await page.getByText("Übernommen: Mitbestimmung.pdf").waitFor({ timeout: 20000 });
   await page.getByText("Übernommen: Notiz.md").waitFor();
   await page.getByText(/Übersprungen: Setup\.exe/).waitFor();
@@ -137,7 +139,7 @@ await step("Wissensbestand: Unterlagen lokal einlesen, Regeln, Vault-Export", as
   ]);
   await page.getByText("Bereits vorhanden: Notiz.md").waitFor({ timeout: 10000 });
   await page.getByText(/Fehler: Kaputt\.pdf/).waitFor({ timeout: 10000 });
-  await page.getByText(/Unterlagen \(2, davon 2 für den Agenten freigegeben\)/).waitFor();
+  await page.getByText(/Unterlagen \(3, davon 3 für den Agenten freigegeben\)/).waitFor();
   await page.getByRole("button", { name: "Mitbestimmung" }).click();
   await page.getByText(/## Seite 2/).waitFor();
   await page.getByText(new RegExp(KMARK)).first().waitFor();
@@ -224,7 +226,7 @@ await step("Sicherung in frischem Browser einspielen", async () => {
   await p.getByRole("button", { name: /Öffnen/ }).first().click();
   await p.getByText(MARKER).first().waitFor({ timeout: 10000 });
   await p.getByRole("button", { name: /Wissensbestand/ }).click();
-  await p.getByText(/Unterlagen \(2, davon 2 für den Agenten freigegeben\)/).waitFor({ timeout: 10000 });
+  await p.getByText(/Unterlagen \(3, davon 3 für den Agenten freigegeben\)/).waitFor({ timeout: 10000 });
   assert.match(await p.getByLabel("Regeldatei").inputValue(), /Testregel/);
   await fresh.close();
 });

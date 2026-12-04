@@ -5,19 +5,40 @@
  */
 import { deleteBlobs, getDecrypted, listBlobs, putEncrypted } from "../local/vault";
 import { DEFAULT_RULES, type KnowledgeDoc, pdfPagesToMarkdown, plainTextToMarkdown, titleFromFileName } from "./vault-files";
+import { codeToMarkdown, pptxNeededParts, pptxToMarkdown, textEncoding, xlsxNeededParts, xlsxToMarkdown } from "./office";
 
 const DOC_PREFIX = "wissen:dok:";
 const RULES = "wissen:regeln";
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
-export const SUPPORTED_EXTENSIONS = [".pdf", ".docx", ".txt", ".md"];
-/** Höchstdauer je Datei, danach wird sie als Fehler gemeldet und der Import läuft weiter. */
+/** Höchstdauer ohne Fortschritt je Datei, danach wird sie als Fehler gemeldet und der Import läuft weiter. */
 export const FILE_TIMEOUT_MS = 3 * 60 * 1000;
 
-export function isSupported(name: string) {
-  const lower = name.toLowerCase();
-  return SUPPORTED_EXTENSIONS.some((ext) => lower.endsWith(ext));
+const OFFICE = ["pdf", "docx", "xlsx", "xlsm", "pptx"];
+const PLAIN = ["txt", "md", "markdown"];
+const IMAGES = ["png", "jpg", "jpeg", "bmp", "webp"];
+const LEGACY: Record<string, string> = { doc: ".docx", xls: ".xlsx", ppt: ".pptx", odt: ".docx", ods: ".xlsx", odp: ".pptx", rtf: ".docx" };
+const BINARY = ["exe", "msi", "dll", "bat", "cmd", "com", "zip", "gz", "tgz", "7z", "rar", "iso", "dmg", "mp3", "mp4", "m4a", "mov", "avi", "wav", "wmv", "mkv", "woff", "woff2", "ttf", "otf", "eot", "ico", "gif", "tif", "tiff", "heic", "wasm", "traineddata", "bin", "dat", "db", "sqlite"];
+
+export type FileKind =
+  | { kind: "office" | "plain" | "image" | "text"; encoding?: "utf-8" | "windows-1252" }
+  | { kind: "skip"; reason: string };
+
+function extension(name: string) {
+  return name.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] || "";
+}
+
+/** Ordnet eine Datei ein. Unbekannte Endungen werden am Inhalt erkannt (Text oder Binärdatei). */
+export async function classify(file: File): Promise<FileKind> {
+  const ext = extension(file.name);
+  if (OFFICE.includes(ext)) return { kind: "office" };
+  if (PLAIN.includes(ext)) return { kind: "plain" };
+  if (IMAGES.includes(ext)) return { kind: "image" };
+  if (LEGACY[ext]) return { kind: "skip", reason: `altes Dateiformat .${ext}; bitte als ${LEGACY[ext]} speichern und erneut wählen` };
+  if (BINARY.includes(ext)) return { kind: "skip", reason: "kein Dokument, sondern Programm-, Archiv- oder Mediendatei" };
+  const encoding = textEncoding(new Uint8Array(await file.slice(0, 8192).arrayBuffer()));
+  return encoding ? { kind: "text", encoding } : { kind: "skip", reason: "kein Dokument, sondern Binärdatei" };
 }
 
 /** Pfad im gewählten Ordner (bei Einzeldateien nur der Name). */
@@ -62,6 +83,42 @@ const pause = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 type Progress = (text: string) => void;
 
+/* ---------- Texterkennung (Tesseract, lokal) ---------- */
+
+let ocrWorker: Promise<any> | null = null;
+
+function getOcrWorker() {
+  if (!ocrWorker) {
+    ocrWorker = (async () => {
+      const { createWorker, OEM, PSM } = await import("tesseract.js");
+      const worker = await createWorker("deu", OEM.LSTM_ONLY, {
+        workerPath: `${import.meta.env.BASE_URL}tesseract/worker.min.js`,
+        langPath: `${import.meta.env.BASE_URL}tesseract/lang/`,
+        corePath: `${import.meta.env.BASE_URL}tesseract/core/tesseract-core-lstm.wasm.js`,
+      });
+      await worker.setParameters({ tessedit_pageseg_mode: PSM.AUTO, preserve_interword_spaces: "1" });
+      return worker;
+    })();
+    ocrWorker.catch(() => { ocrWorker = null; });
+  }
+  return ocrWorker;
+}
+
+/** Gibt den Speicher der Texterkennung frei (nach einem Import). */
+export async function releaseOcr() {
+  const pending = ocrWorker;
+  ocrWorker = null;
+  if (pending) { try { await (await pending).terminate(); } catch { /* bereits beendet */ } }
+}
+
+async function recognize(image: Blob | HTMLCanvasElement) {
+  const worker = await getOcrWorker();
+  const { data } = await worker.recognize(image);
+  return String(data?.text || "");
+}
+
+/* ---------- Formate ---------- */
+
 async function readPdf(file: File, title: string, progress: Progress, signal: { cancelled: boolean }) {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/legacy/build/pdf.worker.mjs", import.meta.url).toString();
@@ -75,7 +132,7 @@ async function readPdf(file: File, title: string, progress: Progress, signal: { 
     const pdf = await task.promise;
     const pages: string[] = [];
     for (let i = 1; i <= pdf.numPages; i++) {
-      if (signal.cancelled) throw new Error("Zeitlimit überschritten");
+      if (signal.cancelled) throw new Error("abgebrochen");
       progress(`Seite ${i} von ${pdf.numPages}`);
       const page = await pdf.getPage(i);
       const content = await page.getTextContent();
@@ -83,8 +140,26 @@ async function readPdf(file: File, title: string, progress: Progress, signal: { 
       page.cleanup();
       await pause();
     }
-    const empty = pages.filter((p) => p.trim().length < 20).length;
-    const note = pages.length && empty / pages.length > 0.5 ? "Kaum Text gefunden. Vermutlich ein eingescanntes Dokument; der Inhalt fehlt im Wissensbestand." : undefined;
+    // Eingescannte Seiten (ohne Textebene) per Texterkennung lesen.
+    const scanned = pages.map((p, i) => (p.trim().length < 20 ? i : -1)).filter((i) => i >= 0);
+    let note: string | undefined;
+    for (const [n, index] of scanned.entries()) {
+      if (signal.cancelled) throw new Error("abgebrochen");
+      progress(`Texterkennung Seite ${index + 1} (${n + 1} von ${scanned.length} eingescannten Seiten)`);
+      const page = await pdf.getPage(index + 1);
+      const viewport = page.getViewport({ scale: 2 });
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      if (!context) continue;
+      await page.render({ canvasContext: context, viewport, canvas }).promise;
+      const text = await recognize(canvas);
+      if (text.trim()) pages[index] = text;
+      canvas.width = canvas.height = 0;
+      page.cleanup();
+    }
+    if (scanned.length) note = `${scanned.length} eingescannte Seite(n) per Texterkennung gelesen – der Text kann Erkennungsfehler enthalten.`;
     return { markdown: pdfPagesToMarkdown(title, pages), note };
   } catch (e: any) {
     if (passwordAsked || e?.name === "PasswordException") throw new Error("PDF ist passwortgeschützt und kann nicht gelesen werden");
@@ -94,25 +169,48 @@ async function readPdf(file: File, title: string, progress: Progress, signal: { 
   }
 }
 
-async function convert(file: File, personal: boolean, progress: Progress, signal: { cancelled: boolean }): Promise<KnowledgeDoc> {
-  const lower = file.name.toLowerCase();
+async function readZipParts(file: File, pick: (names: string[]) => string[]) {
+  const { default: JSZip } = await import("jszip");
+  let zip: InstanceType<typeof JSZip>;
+  try { zip = await JSZip.loadAsync(await file.arrayBuffer()); }
+  catch { throw new Error("Datei ist beschädigt oder kein gültiges Office-Dokument"); }
+  const parts: Record<string, string> = {};
+  for (const name of pick(Object.keys(zip.files))) parts[name] = await zip.file(name)!.async("string");
+  return parts;
+}
+
+async function convert(file: File, kind: FileKind, personal: boolean, progress: Progress, signal: { cancelled: boolean }): Promise<KnowledgeDoc> {
+  if (kind.kind === "skip") throw new Error(kind.reason);
+  const ext = extension(file.name);
   const title = titleFromFileName(file.name);
   let markdown = "";
   let note: string | undefined;
-  if (lower.endsWith(".docx")) {
+  if (ext === "docx") {
     progress("Word-Datei wird umgewandelt");
     const mammoth = await import("mammoth/mammoth.browser");
     const result = await mammoth.convertToMarkdown({ arrayBuffer: await file.arrayBuffer() });
     markdown = plainTextToMarkdown(title, String(result.value || ""));
-  } else if (lower.endsWith(".pdf")) {
+  } else if (ext === "pdf") {
     ({ markdown, note } = await readPdf(file, title, progress, signal));
-  } else if (lower.endsWith(".txt") || lower.endsWith(".md")) {
+  } else if (ext === "xlsx" || ext === "xlsm") {
+    progress("Excel-Datei wird umgewandelt");
+    markdown = xlsxToMarkdown(title, await readZipParts(file, xlsxNeededParts));
+  } else if (ext === "pptx") {
+    progress("PowerPoint-Datei wird umgewandelt");
+    markdown = pptxToMarkdown(title, await readZipParts(file, pptxNeededParts));
+  } else if (kind.kind === "image") {
+    progress("Texterkennung im Bild");
+    markdown = plainTextToMarkdown(title, await recognize(file));
+    note = "Text per Texterkennung gelesen – kann Erkennungsfehler enthalten.";
+  } else if (kind.kind === "plain") {
     progress("Datei wird gelesen");
     markdown = plainTextToMarkdown(title, await file.text());
   } else {
-    throw new Error("Format nicht unterstützt. Möglich sind PDF, Word (.docx), Text und Markdown.");
+    progress("Datei wird gelesen");
+    const text = new TextDecoder(kind.encoding || "utf-8").decode(await file.arrayBuffer());
+    markdown = codeToMarkdown(title, file.name, text);
   }
-  if (!markdown.replace(/^#.*$/gm, "").trim()) note = note || "Kein Text gefunden.";
+  if (!markdown.replace(/^#.*$/gm, "").replace(/_\(kein Text erkannt\)_/g, "").trim()) note = note || "Kein Text gefunden.";
   return {
     id: crypto.randomUUID(),
     title,
@@ -128,15 +226,20 @@ async function convert(file: File, personal: boolean, progress: Progress, signal
   };
 }
 
-/** Liest eine Datei lokal ein und wandelt sie in Markdown um – mit Zeitlimit, damit der Import nie hängen bleibt. */
-export async function convertFile(file: File, personal: boolean, progress: Progress = () => {}, timeoutMs = FILE_TIMEOUT_MS): Promise<KnowledgeDoc> {
+/** Liest eine Datei lokal ein und wandelt sie in Markdown um. Bricht ab, wenn es FILE_TIMEOUT_MS lang keinen Fortschritt gibt. */
+export async function convertFile(file: File, personal: boolean, progress: Progress = () => {}, timeoutMs = FILE_TIMEOUT_MS, kind?: FileKind): Promise<KnowledgeDoc> {
   const signal = { cancelled: false };
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => { signal.cancelled = true; reject(new Error(`Zeitlimit von ${Math.round(timeoutMs / 60000)} Minuten überschritten. Liegt die Datei nur online (Google Drive), bitte zuerst „Offline verfügbar machen“.`)); }, timeoutMs);
-  });
+  let fail: (e: Error) => void = () => {};
+  const timeout = new Promise<never>((_, reject) => { fail = reject; });
+  const arm = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => { signal.cancelled = true; fail(new Error(`seit ${Math.round(timeoutMs / 60000)} Minuten kein Fortschritt. Liegt die Datei nur online (Google Drive), bitte zuerst „Offline verfügbar machen“.`)); }, timeoutMs);
+  };
+  arm();
   try {
-    return await Promise.race([convert(file, personal, progress, signal), timeout]);
+    const resolved = kind ?? (await classify(file));
+    return await Promise.race([convert(file, resolved, personal, (text) => { arm(); progress(text); }, signal), timeout]);
   } finally {
     clearTimeout(timer);
   }

@@ -3,7 +3,7 @@
  * Obsidian-Vault als Zip exportieren. Gestaltung wird später gemeinsam festgelegt.
  */
 import { useEffect, useRef, useState } from "react";
-import { SUPPORTED_EXTENSIONS, convertFile, deleteDoc, filePath, findImported, isSupported, listDocs, loadRules, saveDoc, saveRules } from "./knowledge/store";
+import { classify, convertFile, deleteDoc, filePath, findImported, listDocs, loadRules, releaseOcr, saveDoc, saveRules } from "./knowledge/store";
 import { ACTIVITY_EVENT } from "./VaultGate";
 import { DEFAULT_RULES, type KnowledgeDoc, buildObsidianVault, buildZip, headings } from "./knowledge/vault-files";
 
@@ -47,15 +47,16 @@ export function KnowledgeBase() {
     for (const file of files) {
       n++;
       if (cancelRef.current) { push(`Abgebrochen vor: ${filePath(file)}`); break; }
-      if (!isSupported(file.name)) { push(`Übersprungen: ${filePath(file)} (Format nicht unterstützt)`); continue; }
       if (findImported(known, file)) { push(`Bereits vorhanden: ${filePath(file)}`); continue; }
+      const kind = await classify(file).catch(() => ({ kind: "skip", reason: "Datei konnte nicht geöffnet werden" }) as const);
+      if (kind.kind === "skip") { push(`Übersprungen: ${filePath(file)} (${kind.reason})`); continue; }
       const label = `Datei ${n} von ${files.length}: ${filePath(file)}`;
       setBusy(label);
       try {
         const doc = await convertFile(file, personal, (step) => {
           setBusy(`${label} – ${step}`);
           window.dispatchEvent(new Event(ACTIVITY_EVENT));
-        });
+        }, undefined, kind);
         await saveDoc(doc);
         known.push(doc);
         push(`Übernommen: ${filePath(file)}${doc.note ? ` – ${doc.note}` : ""}`);
@@ -66,6 +67,7 @@ export function KnowledgeBase() {
       await refresh();
     }
     setBusy("");
+    await releaseOcr();
     await refresh();
   }
 
@@ -76,8 +78,9 @@ export function KnowledgeBase() {
     const current = await listDocs();
     const result: CheckResult = { present: [], missing: [], unsupported: [] };
     for (const file of files.sort((a, b) => filePath(a).localeCompare(filePath(b), "de"))) {
-      if (!isSupported(file.name)) result.unsupported.push(filePath(file));
-      else if (findImported(current, file)) result.present.push(filePath(file));
+      if (findImported(current, file)) { result.present.push(filePath(file)); continue; }
+      const kind = await classify(file).catch(() => ({ kind: "skip", reason: "Datei konnte nicht geöffnet werden" }) as const);
+      if (kind.kind === "skip") result.unsupported.push(`${filePath(file)} (${kind.reason})`);
       else result.missing.push(filePath(file));
     }
     setReport([]);
@@ -123,7 +126,7 @@ export function KnowledgeBase() {
 
       <section className="knowledgeBox">
         <h3>Unterlagen einlesen</h3>
-        <p className="muted">Möglich sind PDF, Word (.docx), Text und Markdown. Andere Dateien im Ordner werden übersprungen.</p>
+        <p className="muted">Gelesen werden PDF (auch eingescannt, per Texterkennung), Word (.docx), Excel (.xlsx), PowerPoint (.pptx), Bilder (Texterkennung), Text, Markdown und Quelltext. Übersprungen werden nur Programme, Archive und Mediendateien.</p>
         <label className="knowledgeCheck">
           <input type="checkbox" checked={personal} onChange={(e) => setPersonal(e.target.checked)} />
           Diese Unterlagen enthalten personenbezogene Daten (werden nicht für den Agenten freigegeben)
@@ -131,7 +134,7 @@ export function KnowledgeBase() {
         <div className="backupActions">
           <label className="upload primary">
             Dateien wählen
-            <input type="file" multiple accept={SUPPORTED_EXTENSIONS.join(",")} onChange={(e) => { void importFiles(e.target.files); e.target.value = ""; }} disabled={!!busy} />
+            <input type="file" multiple onChange={(e) => { void importFiles(e.target.files); e.target.value = ""; }} disabled={!!busy} />
           </label>
           <label className="upload">
             Ganzen Ordner wählen
@@ -151,9 +154,9 @@ export function KnowledgeBase() {
         )}
         {check && (
           <div className="knowledgeCheckResult" aria-label="Ergebnis der Prüfung">
-            <p><b>{check.missing.length === 0 ? "Alle lesbaren Dateien des Ordners sind im Wissensbestand." : `${check.missing.length} lesbare Datei(en) fehlen noch.`}</b> Vorhanden: {check.present.length} · Fehlen: {check.missing.length} · Nicht lesbares Format: {check.unsupported.length}</p>
+            <p><b>{check.missing.length === 0 ? "Alle lesbaren Dateien des Ordners sind im Wissensbestand." : `${check.missing.length} lesbare Datei(en) fehlen noch.`}</b> Vorhanden: {check.present.length} · Fehlen: {check.missing.length} · Kein Dokument: {check.unsupported.length}</p>
             {check.missing.length > 0 && (<><p>Fehlen:</p><ul className="knowledgeReport">{check.missing.map((f) => <li key={f}>{f}</li>)}</ul></>)}
-            {check.unsupported.length > 0 && (<><p>Nicht lesbares Format (z. B. Excel, Bilder, Programme), wird nicht übernommen:</p><ul className="knowledgeReport">{check.unsupported.map((f) => <li key={f}>{f}</li>)}</ul></>)}
+            {check.unsupported.length > 0 && (<><p>Wird nicht übernommen:</p><ul className="knowledgeReport">{check.unsupported.map((f) => <li key={f}>{f}</li>)}</ul></>)}
           </div>
         )}
         {report.length > 0 && (
