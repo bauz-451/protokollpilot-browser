@@ -74,6 +74,11 @@ await step("Neue Sitzung, Dialogbeitrag und Zwischenspeichern", async () => {
   await page.getByText(MARKER).first().waitFor();
   await page.getByRole("button", { name: "Zwischenspeichern" }).click();
   await page.waitForTimeout(1500);
+  // „Neues Thema“ darf einen noch nicht übernommenen Beitrag nicht löschen (bekannter Fehler aus dem Übergabeprotokoll).
+  await box.fill("Entwurf, noch nicht übernommen");
+  await page.getByRole("button", { name: /Neues Thema/ }).click();
+  assert.equal(await box.inputValue(), "Entwurf, noch nicht übernommen");
+  await box.fill("");
 });
 
 await step("Anlage hochladen und über den Service Worker anzeigen", async () => {
