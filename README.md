@@ -92,3 +92,7 @@ Tests verwenden ausschließlich erfundene Daten.
 ## Keine vorbelegten Rechtsfakten
 
 Eine neue Sitzung startet ohne vorausgefüllte Angaben, die im Protokoll als Tatsache erscheinen würden: „Einladung rechtzeitig zugesandt“ ist nicht angehakt, der Beginn ist die Uhrzeit beim Anlegen der Sitzung (Europe/Berlin), und der Satz zur Belehrung von Ersatzmitgliedern nach § 79 BetrVG erscheint nur, wenn Ersatzmitglieder eingetragen sind. Sonst steht dort „An der Sitzung haben keine Ersatzmitglieder teilgenommen.“ Gespeicherte Sitzungen behalten ihre Werte; fehlt die Angabe zur Einladung, gilt sie als nicht bestätigt.
+
+## Abschluss mit Prüfung
+
+„Sitzung abschließen“ öffnet zuerst ein Fenster mit den noch offenen Punkten der ganzen Sitzung (Beschlussfähigkeit, Einladung, Vorsitz, Protokollführung, TOPs ohne Notizen, Beschluss ohne Abstimmung und umgekehrt) und fragt die Endzeit ab. Abschließen ist trotzdem möglich; Esc oder „Zurück zur Sitzung“ bricht ab. Die Prüfung steht in `app/closing-check.ts`.
