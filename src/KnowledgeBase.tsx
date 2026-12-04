@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { type FileKind, classify, convertFile, deleteDoc, filePath, importStatus, listDocs, loadRules, releaseOcr, saveDoc, saveRules } from "./knowledge/store";
 import { ACTIVITY_EVENT } from "./VaultGate";
-import { DEFAULT_RULES, type KnowledgeDoc, buildObsidianVault, buildZip, headings } from "./knowledge/vault-files";
+import { DEFAULT_RULES, type KnowledgeDoc, buildObsidianVault, buildZip, duplicateGroups, duplicatesToDelete, headings } from "./knowledge/vault-files";
 
 type Planned = { file: File; kind: FileKind; replaces?: KnowledgeDoc };
 type Plan = { neu: Planned[]; geaendert: Planned[]; vorhanden: string[]; keinDokument: string[] };
@@ -24,6 +24,8 @@ export function KnowledgeBase() {
   const [plan, setPlan] = useState<Plan | null>(null);
   const [replaceChanged, setReplaceChanged] = useState(true);
   const [checking, setChecking] = useState("");
+  const [dupes, setDupes] = useState<{ groups: KnowledgeDoc[][]; remove: Set<string> } | null>(null);
+  const [dupeMessage, setDupeMessage] = useState("");
 
   async function refresh() { setDocs(await listDocs()); }
   useEffect(() => {
@@ -93,6 +95,30 @@ export function KnowledgeBase() {
     if (!todo.length) push("Nichts einzulesen – alle gewählten Dateien sind bereits im Wissensbestand.");
     setBusy("");
     await releaseOcr();
+    await refresh();
+  }
+
+  /** Doppelte Unterlagen suchen und zur Bestätigung anzeigen. Gelöscht wird erst nach Klick. */
+  async function findDuplicates() {
+    setDupeMessage("");
+    const all = await listDocs();
+    const hashes = new Map<string, string>();
+    for (const d of all) {
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(d.markdown));
+      hashes.set(d.id, Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join(""));
+    }
+    const groups = duplicateGroups(all, (d) => hashes.get(d.id)!);
+    const remove = new Set(groups.flatMap((g) => duplicatesToDelete(g).map((d) => d.id)));
+    if (!groups.length) { setDupes(null); setDupeMessage("Keine doppelten Unterlagen gefunden."); return; }
+    setDupes({ groups, remove });
+  }
+
+  async function deleteDuplicates() {
+    if (!dupes) return;
+    const ids = [...dupes.remove];
+    for (const id of ids) await deleteDoc(id);
+    setDupes(null);
+    setDupeMessage(`${ids.length} doppelte Kopie(n) gelöscht.`);
     await refresh();
   }
 
@@ -194,6 +220,37 @@ export function KnowledgeBase() {
       <section className="knowledgeBox">
         <h3>Unterlagen ({docs.length}, davon {released} für den Agenten freigegeben)</h3>
         {docs.length === 0 && <p className="muted">Noch keine Unterlagen eingelesen.</p>}
+        {docs.length > 1 && (
+          <div className="backupActions">
+            <button className="secondary" onClick={() => void findDuplicates()}>Doppelte Unterlagen suchen</button>
+          </div>
+        )}
+        {dupeMessage && <p role="status">{dupeMessage}</p>}
+        {dupes && (
+          <div className="knowledgeCheckResult" aria-label="Doppelte Unterlagen">
+            <p>
+              <b>{dupes.groups.length} Unterlage(n) sind mehrfach vorhanden.</b> Gelöscht werden nur Kopien, die nicht für den Agenten freigegeben sind; von jeder Unterlage bleibt mindestens ein Eintrag erhalten.
+            </p>
+            {dupes.groups.map((group) => (
+              <div key={group[0].id} className="knowledgeDupeGroup">
+                <b>{group[0].title}</b>
+                <ul className="knowledgeReport">
+                  {group.map((d) => (
+                    <li key={d.id}>
+                      {dupes.remove.has(d.id) ? "wird gelöscht" : "bleibt"} – {d.path || d.fileName} · {d.agentRelease ? "freigegeben" : "nicht freigegeben"} · eingelesen {new Date(d.importedAt).toLocaleString("de-DE")}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+            <div className="backupActions">
+              {dupes.remove.size > 0
+                ? <button className="primary" onClick={() => void deleteDuplicates()}>{dupes.remove.size} Kopie(n) löschen</button>
+                : <p><b>Alle doppelten Einträge sind freigegeben – es wird nichts gelöscht.</b></p>}
+              <button className="secondary" onClick={() => setDupes(null)}>Abbrechen</button>
+            </div>
+          </div>
+        )}
         <ul className="knowledgeList">
           {docs.map((doc) => (
             <li key={doc.id}>
