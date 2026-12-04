@@ -95,3 +95,35 @@ export async function importVault(text: string, passphrase: string) {
   for (const [name, value] of data.blobs) await idbPut(BLOBS, name, fromBase64(value));
   key = candidate;
 }
+
+/**
+ * Einzelne Datei (z. B. Ordnersicherung) mit dem Tresorschlüssel verschlüsseln.
+ * Salz, Iterationen und Prüfwert stehen mit in der Datei, damit sie auch in
+ * einem anderen Browser mit derselben Passphrase geöffnet werden kann.
+ */
+export async function encryptFileContent(plain: string, context: string) {
+  const meta = await idbGet<VaultMeta>(META, "vault");
+  if (!meta) throw new Error("Kein Tresor vorhanden.");
+  const data = await encryptBytes(requireKey(), enc.encode(plain), context);
+  return { vault: { salt: meta.salt, iterations: meta.iterations, check: meta.check }, data: toBase64(data) };
+}
+
+/** Entschlüsselt eine solche Datei: mit dem geöffneten Tresor, wenn er passt, sonst mit der angegebenen Passphrase. */
+export async function decryptFileContent(file: { vault: { salt: string; iterations: number; check: string }; data: string }, context: string, passphrase?: string) {
+  const meta = await idbGet<VaultMeta>(META, "vault");
+  let candidate: CryptoKey | null = key && meta && meta.salt === file.vault.salt ? key : null;
+  if (!candidate) {
+    if (!passphrase) throw new Error("Diese Datei stammt aus einem anderen Tresor. Bitte die Passphrase dieses Tresors eingeben.");
+    candidate = await deriveKey(passphrase, fromBase64(file.vault.salt), file.vault.iterations);
+    try {
+      if (dec.decode(await decryptBytes(candidate, fromBase64(file.vault.check), "check")) !== CHECK) throw new Error();
+    } catch {
+      throw new Error("Passphrase passt nicht zu dieser Sicherungsdatei.");
+    }
+  }
+  try {
+    return dec.decode(await decryptBytes(candidate, fromBase64(file.data), context));
+  } catch {
+    throw new Error("Die Sicherungsdatei ist beschädigt oder gehört nicht zu ProtokollPilot.");
+  }
+}

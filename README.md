@@ -23,6 +23,11 @@ installiert und es gibt keinen Server, der Protokollinhalte empfängt.
 - **Sicherung:** Im Reiter „Datenschutz“ lässt sich eine verschlüsselte
   Gesamtsicherung (`.ppsicherung`) herunterladen und beim Einrichten wieder
   einspielen. Ohne Sicherung sind die Daten beim Löschen der Browserdaten weg.
+- **Ordnersicherung:** Die automatische Sicherung der geöffneten Sitzung in
+  einen Ordner (jede Minute) schreibt Dateien `*.ppsicherung.json`, die mit dem
+  Tresorschlüssel verschlüsselt sind (Salz und Prüfwert in der Datei).
+  „Sicherungsdatei öffnen“ entschlüsselt eine Datei wieder – mit dem geöffneten
+  Tresor oder, bei einem anderen Tresor, mit dessen Passphrase.
 
 ## Wissensbestand (Obsidian-Vault)
 

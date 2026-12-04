@@ -1,5 +1,24 @@
 "use client";
 import {useEffect, useRef, useState} from "react";
+import {decryptFileContent, encryptFileContent} from "../src/local/vault";
+
+export const ENCRYPTED_FORMAT = "protokollpilot-ordnersicherung-verschluesselt";
+const CONTEXT = "ordnersicherung";
+
+/** Verschlüsselt die Sicherung mit dem Tresorschlüssel; nur Format, Version und Erstellzeit bleiben lesbar. */
+export async function encryptFolderBackup(json: string) {
+  const sealed = await encryptFileContent(json, CONTEXT);
+  return JSON.stringify({format:ENCRYPTED_FORMAT,version:1,createdAt:new Date().toISOString(),...sealed});
+}
+
+/** Öffnet eine verschlüsselte Sicherungsdatei; liefert die ursprüngliche JSON-Sicherung. */
+export async function decryptFolderBackup(text: string, passphrase?: string) {
+  let data: any;
+  try {data=JSON.parse(text);} catch {throw new Error("Die Datei ist keine ProtokollPilot-Sicherung.");}
+  if (data?.format === "protokollpilot-backup") return text;
+  if (data?.format !== ENCRYPTED_FORMAT || data.version !== 1 || !data.vault?.salt || typeof data.data !== "string") throw new Error("Die Datei ist keine verschlüsselte ProtokollPilot-Sicherung.");
+  return decryptFileContent(data, CONTEXT, passphrase);
+}
 
 type Attachment = {id:string;url:string;name:string;type:string;size:number};
 type BackupSession = {id:string;date:string;attachments:Attachment[];agenda:{attachments?:Attachment[]}[]};
@@ -23,7 +42,7 @@ export async function buildFolderBackup(session: BackupSession, readFile: (attac
 
 export async function writeFolderBackup(directory:Directory, session:BackupSession, data:string) {
   const stamp = new Date().toISOString().replace(/[:.]/g,"-");
-  const name = `Protokoll-${session.date}-${stamp}-${crypto.randomUUID()}.json`;
+  const name = `Protokoll-${session.date}-${stamp}-${crypto.randomUUID()}.ppsicherung.json`;
   const file = await directory.getFileHandle(name,{create:true});
   const stream = await file.createWritable();
   try {await stream.write(data);await stream.close();}
@@ -44,6 +63,26 @@ export function useFolderBackup(getSession:()=>BackupSession|null) {
   const [status,setStatus] = useState("Noch kein Sicherungsordner ausgewählt.");
   const [lastFile,setLastFile] = useState("");
   const [supported,setSupported] = useState(false);
+  const [openFile,setOpenFile] = useState<File|null>(null);
+  const [openPass,setOpenPass] = useState("");
+  const [openStatus,setOpenStatus] = useState("");
+
+  async function openBackupFile() {
+    if (!openFile) return;
+    setOpenStatus("Datei wird entschlüsselt …");
+    try {
+      const plain = await decryptFolderBackup(await openFile.text(), openPass || undefined);
+      const url = URL.createObjectURL(new Blob([plain],{type:"application/json"}));
+      const a = document.createElement("a");
+      a.href=url;a.download=openFile.name.replace(/\.ppsicherung\.json$|\.json$/,"")+"-entschluesselt.json";
+      document.body.append(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+      setOpenPass("");
+      setOpenStatus("Entschlüsselt. Die heruntergeladene Datei ist unverschlüsselt – bitte nach Gebrauch löschen.");
+    } catch(error) {
+      setOpenStatus(error instanceof Error ? error.message : "Die Datei konnte nicht geöffnet werden.");
+    }
+  }
 
   async function backup() {
     if (!enabledRef.current || !directory.current || running.current) return;
@@ -64,7 +103,7 @@ export function useFolderBackup(getSession:()=>BackupSession|null) {
         const encoded = btoa(binary);cache.current.set(attachment.url,encoded);return encoded;
       });
       if (!enabledRef.current || current.current()?.id !== session.id) {setStatus("Sitzung gewechselt – Sicherung beim nächsten Intervall.");return;}
-      const name = await writeFolderBackup(directory.current,session,data);
+      const name = await writeFolderBackup(directory.current,session,await encryptFolderBackup(data));
       setLastFile(name);
       setStatus("Datei gesichert um " + new Date().toLocaleTimeString("de-DE"));
     } catch(error) {
@@ -94,7 +133,7 @@ export function useFolderBackup(getSession:()=>BackupSession|null) {
     <h3>Automatische Sicherungsdateien</h3>
     <p>Erstellt jede Minute eine neue JSON-Datei der geöffneten Sitzung – mit Protokoll, Notizen, Beschlüssen und eingebetteten Anlagen. Die erste Sicherung startet sofort.</p>
     <p>Die Site muss geöffnet bleiben. Im Hintergrund oder im Energiesparmodus können Sicherungen später erfolgen. Nach dem Neuladen bitte den Ordner erneut freigeben.</p>
-    <p>Die Dateien sind unverschlüsselt. Wähle einen für deine Betriebsratsunterlagen vorgesehenen Ordner. Dateien in diesem Ordner bleiben auch erhalten, wenn du das Protokoll in der App löschst.</p>
+    <p>Die Dateien sind mit deinem Tresor verschlüsselt (AES-256-GCM) und lassen sich nur mit deiner Passphrase öffnen. Dateien in diesem Ordner bleiben auch erhalten, wenn du das Protokoll in der App löschst.</p>
     {folder && <p><b>Ordner:</b> {folder} · {enabled ? "Automatische Sicherung eingeschaltet" : "Gestoppt"}</p>}
     <div className="folderBackupActions">
       <button className="primary" onClick={()=>void chooseFolder()} disabled={busy || !supported}>{folder ? "Ordner wählen / Sicherung starten" : "Ordner auswählen und starten"}</button>
@@ -103,5 +142,13 @@ export function useFolderBackup(getSession:()=>BackupSession|null) {
     {!supported && <p>Die Ordnerauswahl benötigt Microsoft Edge oder Google Chrome am Computer.</p>}
     <p role="status">{status}</p>
     {lastFile && <small className="backupFilename">Letzte Datei: {lastFile}</small>}
+    <details className="folderBackupOpen">
+      <summary>Sicherungsdatei öffnen</summary>
+      <p>Entschlüsselt eine Sicherungsdatei aus dem Ordner und lädt sie als lesbare JSON-Datei herunter. Die Passphrase ist nur nötig, wenn die Datei aus einem anderen Tresor stammt.</p>
+      <label>Sicherungsdatei<input type="file" accept=".json,application/json" onChange={e=>{setOpenFile(e.target.files?.[0] || null);setOpenStatus("");}} /></label>
+      <label>Passphrase (optional)<input type="password" autoComplete="off" value={openPass} onChange={e=>setOpenPass(e.target.value)} /></label>
+      <button disabled={!openFile} onClick={()=>void openBackupFile()}>Entschlüsseln und herunterladen</button>
+      {openStatus && <p role="status">{openStatus}</p>}
+    </details>
   </section>;
 }
