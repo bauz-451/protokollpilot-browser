@@ -391,3 +391,60 @@ header {
   text-transform: none;
   letter-spacing: 0;
 }
+
+/* V6: Vertraulichkeit nach § 79 BetrVG */
+.confidentialToggle {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 10px 0 12px;
+  padding: 8px 10px;
+  border: 1px solid #d9dee6;
+  border-radius: 3px;
+  background: #fff;
+  cursor: pointer;
+}
+.confidentialToggle input {
+  margin-top: 3px;
+}
+.confidentialToggle b {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+}
+.confidentialToggle small {
+  display: block;
+  color: #5c6675;
+  font-size: 12px;
+}
+.confidentialToggle.on {
+  border-color: #e7c37f;
+  background: #fdf0d8;
+}
+.confidentialToggle.on b {
+  color: #7a4a00;
+}
+.confidentialTag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border: 1px solid #e7c37f;
+  border-radius: 3px;
+  background: #fdf0d8;
+  color: #7a4a00;
+  font-size: 12px;
+  font-weight: 600;
+}
+.paper .confidentialNote {
+  margin: 0;
+  padding: 7px 14px;
+  background: #fdf0d8;
+  border-bottom: 1px solid #e7c37f;
+  color: #7a4a00;
+  font-size: 12px;
+  font-weight: 600;
+}
+.top .confidentialTag {
+  align-self: flex-start;
+  margin-left: 0;
+}

@@ -29,6 +29,10 @@ installiert und es gibt keinen Server, der Protokollinhalte empfängt.
   „Sicherungsdatei öffnen“ entschlüsselt eine Datei wieder – mit dem geöffneten
   Tresor oder, bei einem anderen Tresor, mit dessen Passphrase.
 
+## Vertraulichkeit nach § 79 BetrVG
+
+Jeder TOP lässt sich als „Vertraulich nach § 79 BetrVG“ markieren, wenn der Arbeitgeber Angaben ausdrücklich als Betriebs- oder Geschäftsgeheimnis bezeichnet hat. Der TOP trägt dann in der Tagesordnung, im Protokoll, im Ausdruck und in der Word-Datei einen deutlichen Vermerk. Vor Druck/PDF, Word-Export und Auszug nach § 34 Abs. 2 nennt eine Rückfrage alle betroffenen TOPs. Die Markierung ist ein Hinweis; ob etwas geheimhaltungsbedürftig ist, entscheidet die Erklärung des Arbeitgebers.
+
 ## Prüfliste nach § 34 BetrVG
 
 Der Sitzungsassistent zeigt unter „Nach der Sitzung“, was für eine wirksame Niederschrift noch fehlt: Unterschrift von Vorsitz und einem weiteren Mitglied, eigenhändige Anwesenheitsliste, Bestätigungen in Textform bei Video- oder Telefonteilnahme, Abschrift für Arbeitgeber oder Gewerkschaft und Einwendungen. Abgehakt wird unter „Sitzungsdaten“. Gespeichert werden nur Ja/Nein-Angaben, keine Namen.
