@@ -18,6 +18,7 @@ import { pbkdf2 } from "@noble/hashes/pbkdf2.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { randomBytes } from "@noble/hashes/utils.js";
 import { richTextBlocks } from "./rich-text-blocks";
+import { type Formalities, emptyFormalities, formalityChecks, normalizeFormalities } from "./formalities";
 
 type Vote = {
   yes: number;
@@ -78,6 +79,7 @@ type Session = {
   recorder: string;
   isSpecialSession: boolean;
   invitationSentOnTime: boolean;
+  formalities: Formalities;
   fixedMembers: number;
   absentFixed: number;
   substituteMembers: number;
@@ -111,6 +113,7 @@ const freshSession = (): Session => ({
   recorder: "",
   isSpecialSession: false,
   invitationSentOnTime: true,
+  formalities: emptyFormalities(),
   fixedMembers: 0,
   absentFixed: 0,
   substituteMembers: 0,
@@ -275,6 +278,7 @@ function normalizeSession(value: any): Session {
     ...value,
     isSpecialSession: Boolean(value?.isSpecialSession),
     invitationSentOnTime: value?.invitationSentOnTime !== false,
+    formalities: normalizeFormalities(value?.formalities),
     fixedMembers: Math.max(
       0,
       Number(value?.fixedMembers ?? lines(value?.attendees || "").length),
@@ -2051,6 +2055,14 @@ export default function Home() {
     },
   ];
   const completedChecks = assistantChecks.filter((check) => check.done).length;
+  const afterChecks = formalityChecks(session.formalities);
+  const completedAfter = afterChecks.filter((check) => check.done).length;
+  const setFormalities = (patch: Partial<Formalities>) =>
+    update({ formalities: { ...session.formalities, ...patch } });
+  const openFormalities = () => {
+    setTab("daten");
+    setTimeout(() => document.getElementById("formalities-data")?.scrollIntoView({ block: "start" }), 50);
+  };
 
   return (
     <main inert={transitionBusy} aria-busy={transitionBusy} className={`appShell ${menuOpen ? "" : "menuClosed"}`}>
@@ -2692,6 +2704,29 @@ export default function Home() {
                         </button>
                       ))}
                     </div>
+                    <div className="assistantAfter" aria-label="Nach der Sitzung">
+                      <h3>Nach der Sitzung · § 34 BetrVG</h3>
+                      <span>
+                        {completedAfter} von {afterChecks.length} Punkten erledigt
+                      </span>
+                    </div>
+                    <div className="assistantChecks">
+                      {afterChecks.map((check) => (
+                        <button
+                          type="button"
+                          key={check.key}
+                          className={check.done ? "done" : "warning"}
+                          onClick={openFormalities}
+                        >
+                          <span>{check.done ? "✓" : "!"}</span>
+                          <div>
+                            <b>{check.label}</b>
+                            <small>{check.hint}</small>
+                          </div>
+                          <strong>›</strong>
+                        </button>
+                      ))}
+                    </div>
                     <button
                       type="button"
                       className="assistantClose"
@@ -2967,6 +3002,68 @@ export default function Home() {
                     onChange={(e) => update({ guests: e.target.value })}
                   />
                 </label>
+                <fieldset className="formalitiesSection" id="formalities-data">
+                  <legend>Nach der Sitzung (§ 34 BetrVG)</legend>
+                  <p className="attendanceHint">
+                    Nur abhaken, was erledigt ist. Es werden keine Namen gespeichert.
+                  </p>
+                  {(
+                    [
+                      ["signedChair", "Niederschrift vom Vorsitz unterschrieben"],
+                      ["signedMember", "Niederschrift von einem weiteren Mitglied unterschrieben"],
+                      ["attendanceList", "Eigenhändig ausgefüllte Anwesenheitsliste beigefügt"],
+                      ["remoteParticipants", "Jemand hat per Video oder Telefon teilgenommen"],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <label className="formalityToggle" key={key}>
+                      <input
+                        type="checkbox"
+                        checked={session.formalities[key]}
+                        onChange={(e) => setFormalities({ [key]: e.target.checked })}
+                      />
+                      <span>{label}</span>
+                    </label>
+                  ))}
+                  {session.formalities.remoteParticipants && (
+                    <label className="formalityToggle formalityIndented">
+                      <input
+                        type="checkbox"
+                        checked={session.formalities.remoteConfirmations}
+                        onChange={(e) => setFormalities({ remoteConfirmations: e.target.checked })}
+                      />
+                      <span>Teilnahmebestätigungen in Textform beigefügt</span>
+                    </label>
+                  )}
+                  <label className="formalityToggle">
+                    <input
+                      type="checkbox"
+                      checked={session.formalities.externalParticipants}
+                      onChange={(e) => setFormalities({ externalParticipants: e.target.checked })}
+                    />
+                    <span>Arbeitgeber oder Gewerkschaftsbeauftragte haben teilgenommen</span>
+                  </label>
+                  {session.formalities.externalParticipants && (
+                    <label className="formalityToggle formalityIndented">
+                      <input
+                        type="checkbox"
+                        checked={session.formalities.extractHandedOver}
+                        onChange={(e) => setFormalities({ extractHandedOver: e.target.checked })}
+                      />
+                      <span>Abschrift des entsprechenden Teils ausgehändigt</span>
+                    </label>
+                  )}
+                  <label>
+                    Einwendungen gegen die Niederschrift
+                    <select
+                      value={session.formalities.objections}
+                      onChange={(e) => setFormalities({ objections: e.target.value as Formalities["objections"] })}
+                    >
+                      <option value="offen">Noch offen</option>
+                      <option value="keine">Keine Einwendungen erhoben</option>
+                      <option value="beigefuegt">Schriftlich erhoben und beigefügt</option>
+                    </select>
+                  </label>
+                </fieldset>
               </aside>
             )}
           </div>
@@ -3212,7 +3309,8 @@ export default function Home() {
                 Das Protokoll enthält Felder für den Wortlaut von Beschlüssen
                 und die Stimmenmehrheit. Unterschriften und die eigenhändig
                 geführte Anwesenheitsliste müssen außerhalb der App ergänzt
-                beziehungsweise beigefügt werden.
+                beziehungsweise beigefügt werden. Der Sitzungsassistent führt
+                dafür eine Prüfliste „Nach der Sitzung“.
               </p>
             </div>
           </div>

@@ -4,6 +4,8 @@ const json = (data: unknown, status = 200) => Response.json(data, { status, head
 const validId = (value: unknown): value is string => typeof value === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(value);
 const validDate = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
 const record = (value: unknown): value is Record<string, any> => !!value && typeof value === "object" && !Array.isArray(value);
+// Prüfliste nach § 34 BetrVG (siehe app/formalities.ts); fehlt sie, ist das ein älteres Protokoll.
+const validFormalities = (f: unknown) => f === undefined || (record(f) && ["signedChair", "signedMember", "attendanceList", "remoteParticipants", "remoteConfirmations", "externalParticipants", "extractHandedOver"].every(k => typeof f[k] === "boolean") && ["offen", "keine", "beigefuegt"].includes(f.objections));
 
 function validSession(s: unknown, id: string): s is Record<string, any> {
   if (!record(s) || s.id !== id || !validDate(s.date) || typeof s.committee !== "string" || !s.committee.trim() || !["Entwurf", "Abgeschlossen"].includes(s.status)) return false;
@@ -18,7 +20,7 @@ function validSession(s: unknown, id: string): s is Record<string, any> {
   for (const k of ["company", "start", "end", "location", "chair", "recorder", "guests", "extraNotes", "previousMinutesReference"]) if (typeof s[k] !== "string") return false;
   if (["start", "end"].some(k => s[k] !== "" && !/^([01]\d|2[0-3]):[0-5]\d$/.test(s[k]))) return false;
   if (["fixedMembers", "absentFixed", "substituteMembers"].some(k => !Number.isSafeInteger(s[k]) || s[k] < 0) || s.absentFixed > s.fixedMembers) return false;
-  if (typeof s.isSpecialSession !== "boolean" || typeof s.invitationSentOnTime !== "boolean") return false;
+  if (typeof s.isSpecialSession !== "boolean" || typeof s.invitationSentOnTime !== "boolean" || !validFormalities(s.formalities)) return false;
   if (!Array.isArray(s.attachments) || s.attachments.some((a: any) => !record(a) || !validId(a.id) || typeof a.url !== "string" || typeof a.name !== "string" || typeof a.type !== "string" || !Number.isSafeInteger(a.size) || a.size < 0 || (a.includeInPrint !== undefined && typeof a.includeInPrint !== "boolean"))) return false;
   if (!Array.isArray(s.lateArrivals) || s.lateArrivals.some((a: any) => !record(a) || !validId(a.id) || !Number.isSafeInteger(a.count) || a.count < 1 || typeof a.time !== "string" || (a.time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(a.time)))) return false;
   if (!Array.isArray(s.dialoguePersons) || s.dialoguePersons.some((v: any) => typeof v !== "string")) return false;
