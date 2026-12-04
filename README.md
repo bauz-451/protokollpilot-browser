@@ -33,6 +33,10 @@ installiert und es gibt keinen Server, der Protokollinhalte empfängt.
 
 Der Sitzungsassistent zeigt unter „Nach der Sitzung“, was für eine wirksame Niederschrift noch fehlt: Unterschrift von Vorsitz und einem weiteren Mitglied, eigenhändige Anwesenheitsliste, Bestätigungen in Textform bei Video- oder Telefonteilnahme, Abschrift für Arbeitgeber oder Gewerkschaft und Einwendungen. Abgehakt wird unter „Sitzungsdaten“. Gespeichert werden nur Ja/Nein-Angaben, keine Namen.
 
+## Namen pseudonymisieren
+
+Im Sitzungsassistenten öffnet „Namen pseudonymisieren …“ eine Vorschau: bekannte Sprecher und Namen nach „Herr“, „Frau“, „Kollege/Kollegin“ werden vorgeschlagen, weitere lassen sich ergänzen. Ersetzt wird in Notizen, Dialogen, Beschlüssen, TOP-Titeln und Gästen (nicht Vorsitz und Protokollführung). Die Zuordnung wird nicht gespeichert; vorher wird eine wiederherstellbare Version angelegt.
+
 ## Beschlussregister
 
 Der Reiter „Beschlüsse“ listet alle Beschlüsse (TOPs mit Beschlusswortlaut oder Abstimmung) aus allen gespeicherten Protokollen. Umsetzungsstand, Frist und Notiz werden je Beschluss in der verschlüsselten lokalen Datenbank gespeichert (Tabelle `decision_tracking`), getrennt vom Protokoll. Fristen trägt man selbst ein; überschrittene Fristen werden hervorgehoben. Beim endgültigen Löschen eines Protokolls werden seine Einträge mit gelöscht.

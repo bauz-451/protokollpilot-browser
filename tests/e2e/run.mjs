@@ -205,6 +205,21 @@ await step("Beschlussregister zeigt Beschlüsse mit Umsetzung und Frist", async 
   await page.getByText("Keine Beschlüsse für diese Auswahl.").waitFor();
 });
 
+await step("Namen pseudonymisieren ersetzt Namen nach Vorschau", async () => {
+  await page.getByRole("button", { name: /^.?\s*Sitzung$/ }).first().click();
+  const decision = page.getByPlaceholder("Exakten Wortlaut des Beschlusses eintragen …");
+  await decision.fill("Frau Erika Beispiel stimmt zu, Herr Beispiel auch.");
+  const open = page.getByRole("button", { name: "‹ Assistent öffnen" });
+  if (await open.count()) await open.click();
+  await page.getByRole("button", { name: "Namen pseudonymisieren …" }).click();
+  const dialog = page.getByRole("dialog", { name: "Namen pseudonymisieren" });
+  await dialog.getByLabel("Platzhalter für Erika Beispiel").waitFor();
+  await dialog.getByRole("button", { name: "Namen ersetzen" }).click();
+  await dialog.getByRole("cell", { name: "Erika Beispiel" }).waitFor();
+  await dialog.getByRole("button", { name: "Fertig" }).click();
+  assert.equal(await decision.inputValue(), "Frau Person A stimmt zu, Herr Person A auch.");
+});
+
 await step("Ordnersicherung ist verschlüsselt und lässt sich wieder öffnen", async () => {
   await page.evaluate(() => {
     window.__backupFiles = {};

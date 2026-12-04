@@ -2120,3 +2120,36 @@
   margin-top: 14px;
 }
 .extractModal { max-height: 90vh; overflow: auto; }
+.assistantPseudonym {
+  margin-top: 16px;
+  padding: 9px;
+  border: 1px solid #bdd8cd;
+  border-radius: 8px;
+  background: #edf7f2;
+  color: var(--green);
+  font-weight: 700;
+}
+.pseudoRow {
+  display: grid;
+  grid-template-columns: 1fr 160px;
+  gap: 10px;
+  align-items: center;
+}
+.pseudoRow small { color: #7f8986; font-weight: 500; }
+.pseudoRow > input,
+.pseudoAdd input {
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+}
+.pseudoAdd {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+.pseudoAdd label { flex: 1; }
+.pseudoTable { width: 100%; margin-top: 12px; border-collapse: collapse; font-size: 13px; }
+.pseudoTable td { padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.pseudoTable td:first-child { font-weight: 700; }

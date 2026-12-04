@@ -21,6 +21,7 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { randomBytes } from "@noble/hashes/utils.js";
 import { richTextBlocks } from "./rich-text-blocks";
 import { sessionQuorum, voteQuorum } from "./quorum";
+import { type NameMap, alias, findNameCandidates, plainText, replaceNames } from "./pseudonymize";
 import { type Formalities, emptyFormalities, formalityChecks, normalizeFormalities } from "./formalities";
 
 type Vote = {
@@ -376,6 +377,11 @@ export default function Home() {
   const [startingNewSession, setStartingNewSession] = useState(false);
   const [completingSession, setCompletingSession] = useState(false);
   const [exportingWord, setExportingWord] = useState(false);
+  const [pseudoDialog, setPseudoDialog] = useState<{
+    rows: { name: string; alias: string; use: boolean }[];
+    manual: string;
+    done: NameMap | null;
+  } | null>(null);
   const [extractDialog, setExtractDialog] = useState<ProtocolExtract | null>(
     null,
   );
@@ -978,6 +984,69 @@ export default function Home() {
 
   function update(patch: Partial<Session>) {
     setSession((s) => ({ ...s, ...patch }));
+  }
+  /** Alle Texte der Sitzung, in denen Namen vorkommen können (ohne Vorsitz und Protokollführung, die unterschreiben). */
+  function pseudonymTexts(s: Session) {
+    return [
+      s.extraNotes,
+      s.guests,
+      ...s.agenda.flatMap((a) => [
+        a.title,
+        a.description,
+        a.notes,
+        a.decision,
+        a.vote?.wording || "",
+        a.dialogueTopic || "",
+        ...(a.dialogue || []).flatMap((d) => [d.speaker, d.text, d.topic || ""]),
+      ]),
+    ];
+  }
+  function openPseudonymDialog() {
+    const names = findNameCandidates(pseudonymTexts(session), session.dialoguePersons);
+    setPseudoDialog({
+      rows: names.map((name, i) => ({ name, alias: alias(i), use: true })),
+      manual: "",
+      done: null,
+    });
+  }
+  /** Vorher eine wiederherstellbare Version speichern, dann ersetzen. */
+  async function pseudonymize(map: NameMap) {
+    if (transitionRef.current) return;
+    transitionRef.current = true; setTransitionBusy(true);
+    try {
+      await persist(latestSessionRef.current, { recovery: true });
+      applyPseudonyms(map);
+      setPseudoDialog((d) => (d ? { ...d, done: map } : d));
+    } catch {
+      setNotice("Sicherungsversion konnte nicht gespeichert werden – es wurde nichts ersetzt.");
+    } finally {
+      transitionRef.current = false; setTransitionBusy(false);
+    }
+  }
+  function applyPseudonyms(map: NameMap) {
+    const plain = (t: string) => replaceNames(t, map);
+    const html = (t: string) => replaceNames(t, map, true);
+    setSession((s) => ({
+      ...s,
+      extraNotes: html(s.extraNotes),
+      guests: plain(s.guests),
+      dialoguePersons: Array.from(new Set(s.dialoguePersons.map(plain))),
+      agenda: s.agenda.map((a) => ({
+        ...a,
+        title: plain(a.title),
+        description: plain(a.description),
+        notes: html(a.notes),
+        decision: plain(a.decision),
+        dialogueTopic: a.dialogueTopic === undefined ? undefined : plain(a.dialogueTopic),
+        vote: a.vote ? { ...a.vote, wording: plain(a.vote.wording) } : a.vote,
+        dialogue: a.dialogue?.map((d) => ({
+          ...d,
+          speaker: plain(d.speaker),
+          text: plain(d.text),
+          topic: d.topic === undefined ? undefined : plain(d.topic),
+        })),
+      })),
+    }));
   }
   function updateTop(patch: Partial<AgendaItem>, idx = active) {
     setSession((s) => ({
@@ -2761,6 +2830,13 @@ export default function Home() {
                     </div>
                     <button
                       type="button"
+                      className="assistantPseudonym"
+                      onClick={openPseudonymDialog}
+                    >
+                      Namen pseudonymisieren …
+                    </button>
+                    <button
+                      type="button"
                       className="assistantClose"
                       onClick={() => setAssistantOpen(false)}
                     >
@@ -3372,6 +3448,156 @@ export default function Home() {
           </div>
         )}
       </section>
+      {pseudoDialog && (
+        <div className="modalBackdrop">
+          <section
+            className="modal extractModal"
+            role="dialog"
+            aria-label="Namen pseudonymisieren"
+          >
+            <div className="modalHead">
+              <div>
+                <p className="eyebrow">DATENSPARSAMKEIT</p>
+                <h2>Namen pseudonymisieren</h2>
+              </div>
+              <button onClick={() => setPseudoDialog(null)}>×</button>
+            </div>
+            {pseudoDialog.done ? (
+              <>
+                <p className="micro">
+                  Ersetzt in Notizen, Dialogen, Beschlüssen, TOP-Titeln und
+                  Gästen. Diese Zuordnung speichert die App nicht. Notiere sie
+                  bei Bedarf getrennt vom Protokoll, sonst ist der Bezug nicht
+                  mehr herstellbar.
+                </p>
+                <table className="pseudoTable">
+                  <tbody>
+                    {pseudoDialog.done.map((row) => (
+                      <tr key={row.name}>
+                        <td>{row.alias}</td>
+                        <td>{row.name}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <div className="modalActions">
+                  <button
+                    className="primary"
+                    onClick={() => setPseudoDialog(null)}
+                  >
+                    Fertig
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="micro">
+                  Gefunden wurden bekannte Sprecher und Namen nach „Herr“,
+                  „Frau“, „Kollege/Kollegin“. Weitere Namen kannst du ergänzen.
+                  Vorsitz und Protokollführung bleiben unverändert, weil sie
+                  unterschreiben. Vorher wird eine Version gespeichert, die du
+                  im Archiv unter „Frühere Versionen“ wiederherstellen kannst.
+                </p>
+                {pseudoDialog.rows.length ? (
+                  <fieldset className="extractChoice">
+                    <legend>Namen und Platzhalter</legend>
+                    {pseudoDialog.rows.map((row, i) => {
+                      const count = pseudonymTexts(session)
+                        .map((t) => plainText(t))
+                        .join("\n")
+                        .split(row.name).length - 1;
+                      return (
+                        <div className="pseudoRow" key={row.name}>
+                          <label>
+                            <input
+                              type="checkbox"
+                              checked={row.use}
+                              onChange={(e) =>
+                                setPseudoDialog({
+                                  ...pseudoDialog,
+                                  rows: pseudoDialog.rows.map((r, j) =>
+                                    j === i ? { ...r, use: e.target.checked } : r,
+                                  ),
+                                })
+                              }
+                            />
+                            {row.name} <small>({count}×)</small>
+                          </label>
+                          <input
+                            type="text"
+                            aria-label={`Platzhalter für ${row.name}`}
+                            value={row.alias}
+                            onChange={(e) =>
+                              setPseudoDialog({
+                                ...pseudoDialog,
+                                rows: pseudoDialog.rows.map((r, j) =>
+                                  j === i ? { ...r, alias: e.target.value } : r,
+                                ),
+                              })
+                            }
+                          />
+                        </div>
+                      );
+                    })}
+                  </fieldset>
+                ) : (
+                  <p className="registerEmpty">Keine Namen gefunden.</p>
+                )}
+                <form
+                  className="pseudoAdd"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const name = pseudoDialog.manual.trim();
+                    if (!name || pseudoDialog.rows.some((r) => r.name === name)) return;
+                    setPseudoDialog({
+                      ...pseudoDialog,
+                      manual: "",
+                      rows: [
+                        ...pseudoDialog.rows,
+                        { name, alias: alias(pseudoDialog.rows.length), use: true },
+                      ],
+                    });
+                  }}
+                >
+                  <label>
+                    Weiteren Namen ergänzen
+                    <input
+                      type="text"
+                      value={pseudoDialog.manual}
+                      onChange={(e) =>
+                        setPseudoDialog({ ...pseudoDialog, manual: e.target.value })
+                      }
+                    />
+                  </label>
+                  <button type="submit" className="secondary">
+                    Hinzufügen
+                  </button>
+                </form>
+                <div className="modalActions">
+                  <button
+                    className="secondary"
+                    onClick={() => setPseudoDialog(null)}
+                  >
+                    Abbrechen
+                  </button>
+                  <button
+                    className="primary"
+                    disabled={!pseudoDialog.rows.some((r) => r.use && r.alias.trim())}
+                    onClick={() => {
+                      const map = pseudoDialog.rows
+                        .filter((r) => r.use && r.alias.trim())
+                        .map(({ name, alias: a }) => ({ name, alias: a.trim() }));
+                      void pseudonymize(map);
+                    }}
+                  >
+                    Namen ersetzen
+                  </button>
+                </div>
+              </>
+            )}
+          </section>
+        </div>
+      )}
       {extractDialog && (
         <div className="modalBackdrop">
           <section
