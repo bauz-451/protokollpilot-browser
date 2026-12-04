@@ -17,6 +17,7 @@ import { gcm } from "@noble/ciphers/aes.js";
 import { pbkdf2 } from "@noble/hashes/pbkdf2.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { randomBytes } from "@noble/hashes/utils.js";
+import { richTextBlocks } from "./rich-text-blocks";
 
 type Vote = {
   yes: number;
@@ -1469,19 +1470,14 @@ export default function Home() {
       };
       const richTextParagraphs = (value: string) => {
         if (!noteTextLength(value)) return [];
-        const container = document.createElement("div");
-        container.innerHTML = richTextHtml(value);
-        return (container.innerText || container.textContent || "")
-          .split(/\n+/)
-          .map((text) => text.trim())
-          .filter(Boolean)
-          .map(
-            (text) =>
-              new Paragraph({
-                children: [new TextRun(text)],
-                spacing: { after: 110 },
-              }),
-          );
+        // Formatierung (fett, kursiv, unterstrichen, Listen, Zwischenüberschriften) bleibt erhalten.
+        return richTextBlocks(richTextHtml(value)).map((block) => {
+          const runs = block.runs.map((run) => new TextRun({ text: run.text, bold: run.bold || block.kind === "ueberschrift", italics: run.italic || block.kind === "zitat", underline: run.underline ? {} : undefined }));
+          if (block.kind === "punkt") return new Paragraph({ children: runs, bullet: { level: 0 }, spacing: { after: 60 } });
+          if (block.kind === "nummer") return new Paragraph({ children: [new TextRun(`${block.number}. `), ...runs], indent: { left: 360, hanging: 360 }, spacing: { after: 60 } });
+          if (block.kind === "zitat") return new Paragraph({ children: runs, indent: { left: 567 }, spacing: { after: 110 } });
+          return new Paragraph({ children: runs, spacing: { before: block.kind === "ueberschrift" ? 120 : 0, after: 110 } });
+        });
       };
       const heading = (text: string, level: (typeof HeadingLevel)[keyof typeof HeadingLevel] = HeadingLevel.HEADING_1) =>
         new Paragraph({
@@ -3729,7 +3725,13 @@ function DialogueCapture({
               ))}
             </datalist>
             <button type="button" className="secondary" onClick={() => {
-              cancelEdit();
+              // Ein noch nicht übernommener Beitrag bleibt erhalten und gehört dann zum neuen Thema.
+              // Nur beim Bearbeiten eines bestehenden Beitrags wird nach dem Verwerfen von Änderungen gefragt.
+              if (editingId) {
+                const original = entries.find((entry) => entry.id === editingId);
+                if (original && text !== original.text && !window.confirm("Die Änderungen an diesem Beitrag sind noch nicht übernommen. Verwerfen und neues Thema beginnen?")) return;
+                cancelEdit();
+              }
               onTopicChange("");
               topicRef.current?.focus();
             }}>＋ Neues Thema</button>
