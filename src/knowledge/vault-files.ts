@@ -7,6 +7,10 @@ export type KnowledgeDoc = {
   id: string;
   title: string;
   fileName: string;
+  /** Pfad im gewählten Ordner, Größe und Änderungszeit – für den Abgleich mit dem Kontextordner. */
+  path?: string;
+  size?: number;
+  lastModified?: number;
   importedAt: string;
   markdown: string;
   /** Darf der KI-Agent dieses Dokument verwenden? */
@@ -92,7 +96,7 @@ export function buildObsidianVault(docs: KnowledgeDoc[], rules: string, options:
     used.add(base.toLowerCase());
     const front = [
       "---",
-      `quelle: ${yamlString(doc.fileName)}`,
+      `quelle: ${yamlString(doc.path || doc.fileName)}`,
       `importiert: ${yamlString(doc.importedAt)}`,
       `personenbezogen: ${doc.personal}`,
       `agent_freigabe: ${doc.agentRelease}`,
