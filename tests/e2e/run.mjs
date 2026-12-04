@@ -296,6 +296,9 @@ await step("KI-Agent: Fundstellen mit Quelle, Wissenslücke, Internet nur nach F
   await page.getByRole("button", { name: "Fragen", exact: true }).click();
   await page.getByText("Es ist kein Sprachmodell gestartet.").waitFor({ timeout: 20000 });
   await page.getByText("[Quelle: Mitbestimmung, Seite 2]").first().waitFor();
+  await frage.fill("Welche Frist gilt zur Arbeitszeit?");
+  await page.getByRole("button", { name: "Fragen", exact: true }).click();
+  await page.getByText("Fristen berechnet der Agent nicht.", { exact: false }).first().waitFor({ timeout: 20000 });
   await frage.fill("Wie hoch ist die Pendlerpauschale?");
   await page.getByRole("button", { name: "Fragen", exact: true }).click();
   await page.getByText(/Der Wissensbestand enthält dazu keine Antwort\. Es fehlt: .*Darf ich dazu im Internet recherchieren\?/).waitFor();

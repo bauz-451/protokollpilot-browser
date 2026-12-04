@@ -51,6 +51,8 @@ Die Regeldatei „00 Regeln für den KI-Agenten.md“ ist in der App bearbeitbar
 - Download nur über `modell.html`: Diese Seite darf als einzige Verbindungen zu Hugging Face und raw.githubusercontent.com aufbauen und legt das Modell im Browser-Cache ab. Die App lädt das Modell ausschließlich aus dem Cache und behält `connect-src 'self'`.
 - Ohne gestartetes Modell zeigt der Agent die passenden Fundstellen mit Quellenangabe. Verlauf verschlüsselt im Tresor (`agent:chat:<id>`), auch in der Sicherung enthalten.
 
+Fristen berechnet der Agent nie; er zitiert sie nur mit Quelle. Bei Fristfragen erscheint ein Hinweis, und Daten in einer Antwort, die in keiner Quelle stehen, werden markiert. Jede Modellantwort ist als Entwurf gekennzeichnet.
+
 ## Entwicklung
 
 ```bash

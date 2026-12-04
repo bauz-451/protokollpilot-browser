@@ -166,6 +166,7 @@ export function buildMessages(rules: string, question: string, hits: Hit[]) {
     "- Zitate nur wörtlich aus den Quellen und in Anführungszeichen.",
     `- Wenn die Quellen die Frage nicht beantworten, antworte nur mit ${NO_ANSWER}: und nenne in einem Satz, welche Angaben fehlen.`,
     "- Schlage keine Internetrecherche selbst vor und gib keine Internetadressen an.",
+    "- Berechne niemals Fristen, Fristenden, Termine oder Daten und zähle keine Tage. Gib Fristen nur wörtlich so wieder, wie sie in den Quellen stehen, mit Beleg. Wird nach einem konkreten Fristende gefragt, nenne nur die Fristregel aus der Quelle und sage, dass das Fristende selbst zu berechnen und zu prüfen ist.",
   ].join("\n");
   const user = `QUELLEN:\n\n${sources.join("\n\n")}\n\nFRAGE: ${question}`;
   return [
@@ -174,8 +175,23 @@ export function buildMessages(rules: string, question: string, hits: Hit[]) {
   ];
 }
 
+/** Fragt jemand nach einer Frist oder einem Termin? */
+export function isDeadlineQuestion(question: string) {
+  return /frist|bis wann|wie lange|wann (endet|läuft|muss|ist)|spätestens|innerhalb (von|einer|eines)|termin|ablauf|verjähr|kündigungs/i.test(question);
+}
+
+const DATE = /\b(\d{1,2})\.\s?(\d{1,2})\.(\s?\d{2,4})?(?!\d)|\b\d{4}-\d{2}-\d{2}\b|\b(\d{1,2})\.\s?(januar|februar|märz|april|mai|juni|juli|august|september|oktober|november|dezember)(\s\d{4})?/gi;
+
+/** Daten in der Antwort, die in keiner Quelle stehen – vermutlich vom Modell berechnet. */
+export function unsourcedDates(answer: string, sources: string[]) {
+  const norm = (s: string) => s.toLowerCase().replace(/\s+/g, "");
+  const haystack = norm(sources.join(" "));
+  const found = answer.match(DATE) || [];
+  return [...new Set(found.map((d) => d.trim()))].filter((d) => !haystack.includes(norm(d)));
+}
+
 export type CheckedAnswer =
-  | { kind: "antwort"; text: string; cited: Hit[]; unbelegt: number }
+  | { kind: "antwort"; text: string; cited: Hit[]; unbelegt: number; datumUnbelegt: string[] }
   | { kind: "luecke"; missing: string };
 
 /**
@@ -197,7 +213,7 @@ export function checkAnswer(raw: string, hits: Hit[]): CheckedAnswer {
   if (!cited.size) return { kind: "luecke", missing: "" };
   const paragraphs = replaced.split(/\n{2,}|\n(?=[-*•]|\d+\.)/).map((p) => p.trim()).filter((p) => p.length > 40);
   const unbelegt = paragraphs.filter((p) => !p.includes("[Quelle:")).length;
-  return { kind: "antwort", text: replaced, cited: [...cited].sort((a, b) => a - b).map((n) => hits[n - 1]), unbelegt };
+  return { kind: "antwort", text: replaced, cited: [...cited].sort((a, b) => a - b).map((n) => hits[n - 1]), unbelegt, datumUnbelegt: unsourcedDates(text, hits.map((h) => h.text)) };
 }
 
 /** Text der Rückfrage, wenn der Wissensbestand keine Antwort enthält (Regel 3). */

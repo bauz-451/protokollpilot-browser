@@ -75,3 +75,18 @@ test("Abbruch der Grafikkarte wird erkannt", () => {
   assert.equal(m.isGpuLost(new Error("Device was lost. This can happen due to insufficient memory")), true);
   assert.equal(m.isGpuLost(new Error("Kein Modell geladen.")), false);
 });
+
+test("V11: Fristfragen erkennen, Fristen nicht berechnen", async () => {
+  const { isDeadlineQuestion, buildMessages, unsourcedDates, checkAnswer } = m;
+  assert.equal(isDeadlineQuestion("Bis wann muss der Betriebsrat widersprechen?"), true);
+  assert.equal(isDeadlineQuestion("Welche Frist gilt bei der Anhörung?"), true);
+  assert.equal(isDeadlineQuestion("Wer leitet die Sitzung?"), false);
+  const [system] = buildMessages("Regeln", "Frage", []);
+  assert.match(system.content, /Berechne niemals Fristen/);
+  assert.deepEqual(unsourcedDates("Die Frist endet am 12.03.2027.", ["Die Frist beträgt eine Woche."]), ["12.03.2027"]);
+  assert.deepEqual(unsourcedDates("Gültig ab 1. Januar 2026 [1]", ["Inkrafttreten: 1. Januar 2026"]), []);
+  const hits = [{ docTitle: "BV", section: "§ 2", text: "Der Widerspruch ist binnen einer Woche einzulegen." }];
+  const answer = checkAnswer("Der Widerspruch ist binnen einer Woche einzulegen [1], also bis 10.12.2026.", hits);
+  assert.equal(answer.kind, "antwort");
+  assert.deepEqual(answer.datumUnbelegt, ["10.12.2026"]);
+});

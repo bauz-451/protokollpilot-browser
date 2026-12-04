@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { type ChatEntry, deleteAllChats, listChats, saveChat } from "./agent/chats";
-import { type Hardware, type Hit, type ModelBase, MODELS, buildIndex, buildMessages, checkAnswer, citation, gapMessage, modelId, recommend, search } from "./agent/core";
+import { type Hardware, type Hit, type ModelBase, MODELS, buildIndex, buildMessages, checkAnswer, citation, gapMessage, isDeadlineQuestion, modelId, recommend, search } from "./agent/core";
 import { listDocs, loadRules } from "./knowledge/store";
 import { ACTIVITY_EVENT } from "./VaultGate";
 
@@ -143,9 +143,11 @@ export function Agent() {
           entry.kind = "antwort";
           entry.text = checked.text;
           entry.unbelegt = checked.unbelegt;
+          entry.datumUnbelegt = checked.datumUnbelegt;
           entry.sources = toSources(checked.cited);
         }
       }
+      if (entry.kind !== "luecke" && isDeadlineQuestion(q)) entry.frist = true;
       await saveChat(entry);
       setChats((list) => [...list, entry]);
       setQuestion("");
@@ -240,7 +242,10 @@ export function Agent() {
             <article key={c.id} className="agentEntry">
               <p className="agentQuestion"><b>Frage:</b> {c.question}</p>
               <div className={`agentAnswer agent-${c.kind}`}>
+                {c.kind === "antwort" && <p className="agentDraftBadge">Entwurf – vor Verwendung anhand der Quellen prüfen</p>}
                 <p className="agentText">{c.text}</p>
+                {c.frist && <p className="backupWarn">Fristen berechnet der Agent nicht. Fristbeginn und Fristende bitte selbst anhand der zitierten Stelle bestimmen und prüfen.</p>}
+                {!!c.datumUnbelegt?.length && <p className="backupWarn">Diese Daten stehen in keiner Quelle und sind vermutlich vom Sprachmodell errechnet – nicht verwenden, ohne sie zu prüfen: {c.datumUnbelegt.join(", ")}</p>}
                 {!!c.unbelegt && <p className="backupWarn">{c.unbelegt} Absatz/Absätze ohne Quellenangabe – bitte anhand der Unterlagen prüfen.</p>}
                 {c.sources.length > 0 && (
                   <details open={c.kind === "fundstellen"}>
