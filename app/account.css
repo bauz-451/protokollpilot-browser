@@ -2051,3 +2051,43 @@
   color: #293a34;
   font-size: 11px;
 }
+.quorumStatus {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border: 1px solid #d6dfda;
+  border-left-width: 4px;
+  border-radius: 10px;
+  background: #f5f7f6;
+  color: #3c4a45;
+  font-size: 12px;
+  font-weight: 700;
+}
+.quorumStatus b {
+  color: #66736e;
+  font-size: 9px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.quorumStatus small {
+  color: #8a5a1f;
+  font-size: 10px;
+  font-weight: 600;
+}
+.quorum-gegeben {
+  border-color: #9ed0bb;
+  background: #f0f8f4;
+  color: #185c44;
+}
+.quorum-fehlt {
+  border-color: #e0aaa4;
+  background: #fbefee;
+  color: #843e38;
+}
+.quorum-offen {
+  border-color: #e7c37f;
+  background: #fffaf0;
+  color: #7a591a;
+}

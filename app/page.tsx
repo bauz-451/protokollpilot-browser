@@ -18,6 +18,7 @@ import { pbkdf2 } from "@noble/hashes/pbkdf2.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { randomBytes } from "@noble/hashes/utils.js";
 import { richTextBlocks } from "./rich-text-blocks";
+import { sessionQuorum, voteQuorum } from "./quorum";
 import { type Formalities, emptyFormalities, formalityChecks, normalizeFormalities } from "./formalities";
 
 type Vote = {
@@ -1382,8 +1383,12 @@ export default function Home() {
       ),
     [session.fixedMembers, session.absentFixed, session.substituteMembers],
   );
-  const hasQuorum =
-    session.fixedMembers > 0 && present > session.fixedMembers / 2;
+  const quorum = sessionQuorum(
+    session.fixedMembers,
+    session.absentFixed,
+    session.substituteMembers,
+  );
+  const hasQuorum = quorum.state === "gegeben";
   const protocolHtml = useMemo(() => {
     const formatDate = (value: string) => {
       const parts = value.split("-");
@@ -2020,7 +2025,7 @@ export default function Home() {
   const assistantChecks = [
     {
       label: "Beschlussfähigkeit bestätigt",
-      hint: hasQuorum ? "Erfasst" : "Mitgliederzahlen prüfen",
+      hint: quorum.text,
       done: hasQuorum,
       target: "attendance-data",
     },
@@ -2883,6 +2888,15 @@ export default function Home() {
                     <span>Anwesend gesamt</span>
                     <strong>{present}</strong>
                   </div>
+                  <p className={`quorumStatus quorum-${quorum.state}`} role="status">
+                    <b>§ 33 Abs. 2 BetrVG</b>
+                    {quorum.text}
+                    {quorum.tooManySubstitutes && (
+                      <small>
+                        Mehr Ersatzmitglieder als fehlende Mitglieder eingetragen – bitte prüfen. Gezählt werden höchstens so viele, wie Mitglieder fehlen.
+                      </small>
+                    )}
+                  </p>
                 </div>
                 <div className="lateArrivalSection">
                   <div className="lateArrivalHead">
@@ -3320,6 +3334,7 @@ export default function Home() {
         <VoteModal
           value={current.vote}
           present={present}
+          fixedMembers={session.fixedMembers}
           onClose={() => setShowVote(false)}
           onSave={(v) => {
             updateTop({ vote: v });
@@ -4145,11 +4160,13 @@ function Registration({
 function VoteModal({
   value,
   present,
+  fixedMembers,
   onClose,
   onSave,
 }: {
   value?: Vote;
   present: number;
+  fixedMembers: number;
   onClose: () => void;
   onSave: (v: Vote) => void;
 }) {
@@ -4162,6 +4179,7 @@ function VoteModal({
     wording: value?.wording ?? "",
   });
   const total = v.yes + v.no + v.abstain;
+  const voteCheck = voteQuorum(fixedMembers, v);
   const set = (k: keyof Vote, val: any) => setV((x) => ({ ...x, [k]: val }));
   return (
     <div className="modalBackdrop">
@@ -4228,6 +4246,15 @@ function VoteModal({
             {v.yes > v.no ? "Voraussichtlich angenommen" : "Nicht angenommen"}
           </strong>
         </div>
+        <p className={`quorumStatus quorum-${voteCheck.state}`} role="status">
+          <b>§ 33 Abs. 2 BetrVG</b>
+          {voteCheck.text}
+          {total > present && (
+            <small>
+              Mehr Stimmen als Anwesende ({present}) – bitte Anwesenheit oder Stimmen prüfen.
+            </small>
+          )}
+        </p>
         <p className="micro">
           Die App zeigt nur eine rechnerische Orientierung. Beschlussfähigkeit,
           erforderliche Mehrheit und mögliche Stimmverbote sind im Einzelfall

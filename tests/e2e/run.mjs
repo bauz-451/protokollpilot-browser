@@ -95,6 +95,25 @@ await step("Prüfliste nach § 34 BetrVG im Sitzungsassistenten", async () => {
   await page.getByRole("button", { name: /Abschrift Arbeitgeber\/Gewerkschaft/ }).waitFor();
 });
 
+await step("Beschlussfähigkeit nach § 33 Abs. 2 BetrVG wird angezeigt", async () => {
+  await page.getByRole("button", { name: /Beschlussfähigkeit bestätigt/ }).click();
+  await page.getByLabel("Feste Gremiummitglieder").fill("10");
+  await page.getByLabel("Davon nicht anwesend").fill("5");
+  await page.getByLabel("Ersatzmitglieder").fill("0");
+  await page.getByText("Beschlussfähig: 5 anwesend, mindestens 5 nötig").waitFor();
+  await page.getByLabel("Davon nicht anwesend").fill("6");
+  await page.getByText("Nicht beschlussfähig: 4 anwesend, mindestens 5 nötig").first().waitFor();
+  await page.getByLabel("Ersatzmitglieder").fill("1");
+  await page.getByText("Beschlussfähig: 5 anwesend, mindestens 5 nötig").first().waitFor();
+  await page.getByRole("button", { name: /Schließen und zu den Notizen/ }).click();
+  await page.getByRole("button", { name: /Abstimmung erfassen/ }).first().click();
+  await page.getByLabel("Ja-Stimmen").fill("3");
+  await page.getByText("Nicht beschlussfähig: 3 stimmen ab, mindestens 5 nötig").waitFor();
+  await page.getByLabel("Enthaltungen").fill("2");
+  await page.getByText("Beschlussfähig: 5 stimmen ab, mindestens 5 nötig").waitFor();
+  await page.getByRole("button", { name: "Abbrechen" }).click();
+});
+
 await step("Anlage hochladen und über den Service Worker anzeigen", async () => {
   const png = await pngWithText("Anlage");
   const inputs = await page.locator('input[type="file"]').all();

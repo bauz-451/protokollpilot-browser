@@ -33,6 +33,10 @@ installiert und es gibt keinen Server, der Protokollinhalte empfängt.
 
 Der Sitzungsassistent zeigt unter „Nach der Sitzung“, was für eine wirksame Niederschrift noch fehlt: Unterschrift von Vorsitz und einem weiteren Mitglied, eigenhändige Anwesenheitsliste, Bestätigungen in Textform bei Video- oder Telefonteilnahme, Abschrift für Arbeitgeber oder Gewerkschaft und Einwendungen. Abgehakt wird unter „Sitzungsdaten“. Gespeichert werden nur Ja/Nein-Angaben, keine Namen.
 
+## Beschlussfähigkeit nach § 33 Abs. 2 BetrVG
+
+Unter „Sitzungsdaten“ und beim Erfassen einer Abstimmung zeigt die App sofort, ob mindestens die Hälfte der Betriebsratsmitglieder teilnimmt. Ersatzmitglieder zählen nur für fehlende Mitglieder; bei einer Abstimmung zählen Ja, Nein und Enthaltung als Teilnahme.
+
 ## Wissensbestand (Obsidian-Vault)
 
 Im Reiter „Wissensbestand“ werden Unterlagen (PDF – eingescannte Seiten per lokaler Texterkennung –, Word .docx, Excel .xlsx, PowerPoint .pptx, Bilder per Texterkennung, Text, Markdown und Quelltext) ausschließlich im Browser in Markdown umgewandelt und verschlüsselt im Tresor gespeichert. PDF-Seiten werden zu Abschnitten („Seite N“), damit der KI-Agent Fundstellen zitieren kann. Unterlagen mit personenbezogenen Daten werden gekennzeichnet und sind erst nach ausdrücklicher Freigabe für den Agenten nutzbar.
