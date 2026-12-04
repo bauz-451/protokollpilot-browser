@@ -123,23 +123,43 @@ await step("Wissensbestand: Unterlagen lokal einlesen, Regeln, Vault-Export", as
   const pdf = await pdfPage.pdf({ format: "A4" });
   await pdfPage.close();
   await page.getByRole("button", { name: /Wissensbestand/ }).click();
+  const { mkdtempSync, writeFileSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const dir = mkdtempSync(join(tmpdir(), "wissen-e2e-"));
+  const notiz = join(dir, "Notiz.md");
+  writeFileSync(notiz, "# Notiz\n\n## Abschnitt A\n\nInhalt");
+  const confirm = async (summary, count) => {
+    const box = page.getByLabel("Prüfung vor dem Einlesen");
+    await box.getByText(summary).waitFor({ timeout: 10000 });
+    await box.getByRole("button", { name: `${count} Datei(en) einlesen` }).click();
+  };
+  const fileAt = (name, data) => { const f = join(dir, name); writeFileSync(f, data); return f; };
   await page.getByLabel("Dateien wählen").setInputFiles([
-    { name: "Mitbestimmung.pdf", mimeType: "application/pdf", buffer: pdf },
-    { name: "Notiz.md", mimeType: "text/markdown", buffer: Buffer.from("# Notiz\n\n## Abschnitt A\n\nInhalt") },
-    { name: "Setup.exe", mimeType: "application/octet-stream", buffer: Buffer.from("MZ") },
-    { name: "Plan.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer: readFileSync(new URL("../fixtures/beispiel.xlsx", import.meta.url)) },
+    fileAt("Mitbestimmung.pdf", pdf),
+    notiz,
+    fileAt("Setup.exe", "MZ"),
+    fileAt("Plan.xlsx", readFileSync(new URL("../fixtures/beispiel.xlsx", import.meta.url))),
   ]);
+  await confirm("Neu: 3 · Geändert: 0 · Bereits vorhanden: 0 · Kein Dokument: 1", 3);
   await page.getByText("Übernommen: Plan.xlsx").waitFor({ timeout: 20000 });
   await page.getByText("Übernommen: Mitbestimmung.pdf").waitFor({ timeout: 20000 });
   await page.getByText("Übernommen: Notiz.md").waitFor();
-  await page.getByText(/Übersprungen: Setup\.exe/).waitFor();
+  // Gleiche Datei erneut gewählt: wird vor dem Einlesen als vorhanden erkannt.
+  await page.getByLabel("Dateien wählen").setInputFiles([notiz]);
+  await page.getByText("Alle gewählten Dateien sind bereits im Wissensbestand – nichts einzulesen.").waitFor({ timeout: 10000 });
+  await page.getByLabel("Prüfung vor dem Einlesen").getByRole("button", { name: "Abbrechen" }).click();
+  // Geänderte Datei und neue (kaputte) Datei.
+  writeFileSync(notiz, "# Notiz\n\n## Abschnitt A\n\nInhalt, ergänzt");
   await page.getByLabel("Dateien wählen").setInputFiles([
-    { name: "Notiz.md", mimeType: "text/markdown", buffer: Buffer.from("# Notiz\n\n## Abschnitt A\n\nInhalt") },
-    { name: "Kaputt.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7 kaputt") },
+    notiz,
+    fileAt("Kaputt.pdf", "%PDF-1.7 kaputt"),
   ]);
-  await page.getByText("Bereits vorhanden: Notiz.md").waitFor({ timeout: 10000 });
+  await confirm("Neu: 1 · Geändert: 1 · Bereits vorhanden: 0 · Kein Dokument: 0", 2);
+  await page.getByText("Aktualisiert: Notiz.md").waitFor({ timeout: 10000 });
   await page.getByText(/Fehler: Kaputt\.pdf/).waitFor({ timeout: 10000 });
   await page.getByLabel("Dateien wählen").setInputFiles([{ name: "BV.docx", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", buffer: readFileSync(new URL("../fixtures/beispiel.docx", import.meta.url)) }]);
+  await confirm("Neu: 1", 1);
   await page.getByText("Übernommen: BV.docx").waitFor({ timeout: 20000 });
   await page.getByText(/Unterlagen \(4, davon 4 für den Agenten freigegeben\)/).waitFor();
   await page.getByRole("button", { name: "Mitbestimmung" }).click();

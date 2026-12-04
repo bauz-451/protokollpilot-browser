@@ -46,10 +46,29 @@ export function filePath(file: File) {
   return (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name;
 }
 
-/** Ist diese Datei schon im Wissensbestand? Ältere Einträge ohne Pfad werden über den Namen erkannt. */
-export function findImported(docs: KnowledgeDoc[], file: File) {
+export type ImportStatus = { status: "neu" } | { status: "vorhanden"; doc: KnowledgeDoc } | { status: "geaendert"; doc: KnowledgeDoc };
+
+/**
+ * Ist diese Datei schon im Wissensbestand?
+ * - gleicher Pfad und gleiche Größe/Änderungszeit → vorhanden
+ * - gleicher Pfad, aber andere Größe oder Änderungszeit → geändert
+ * - gleicher Dateiname und gleiche Größe (z. B. einzeln statt im Ordner gewählt) → vorhanden
+ * Ältere Einträge ohne Pfad werden über den Dateinamen erkannt.
+ */
+export function importStatus(docs: KnowledgeDoc[], file: File): ImportStatus {
   const path = filePath(file);
-  return docs.find((d) => (d.path ? d.path === path || (d.fileName === file.name && d.size === file.size) : d.fileName === file.name));
+  const samePath = docs.find((d) => d.path === path);
+  if (samePath) {
+    const unchanged = (samePath.size === undefined || samePath.size === file.size) && (samePath.lastModified === undefined || samePath.lastModified === file.lastModified);
+    return unchanged ? { status: "vorhanden", doc: samePath } : { status: "geaendert", doc: samePath };
+  }
+  const sameFile = docs.find((d) => d.fileName === file.name && (d.size === undefined || d.size === file.size));
+  return sameFile ? { status: "vorhanden", doc: sameFile } : { status: "neu" };
+}
+
+export function findImported(docs: KnowledgeDoc[], file: File) {
+  const s = importStatus(docs, file);
+  return s.status === "neu" ? undefined : s.doc;
 }
 
 export async function listDocs(): Promise<KnowledgeDoc[]> {

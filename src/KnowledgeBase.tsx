@@ -3,11 +3,12 @@
  * Obsidian-Vault als Zip exportieren. Gestaltung wird später gemeinsam festgelegt.
  */
 import { useEffect, useRef, useState } from "react";
-import { classify, convertFile, deleteDoc, filePath, findImported, listDocs, loadRules, releaseOcr, saveDoc, saveRules } from "./knowledge/store";
+import { type FileKind, classify, convertFile, deleteDoc, filePath, importStatus, listDocs, loadRules, releaseOcr, saveDoc, saveRules } from "./knowledge/store";
 import { ACTIVITY_EVENT } from "./VaultGate";
 import { DEFAULT_RULES, type KnowledgeDoc, buildObsidianVault, buildZip, headings } from "./knowledge/vault-files";
 
-type CheckResult = { present: string[]; missing: string[]; unsupported: string[] };
+type Planned = { file: File; kind: FileKind; replaces?: KnowledgeDoc };
+type Plan = { neu: Planned[]; geaendert: Planned[]; vorhanden: string[]; keinDokument: string[] };
 const PREVIEW_LIMIT = 200_000;
 
 export function KnowledgeBase() {
@@ -20,8 +21,9 @@ export function KnowledgeBase() {
   const [open, setOpen] = useState<string | null>(null);
   const [includePersonal, setIncludePersonal] = useState(false);
   const folderInput = useRef<HTMLInputElement>(null);
-  const checkInput = useRef<HTMLInputElement>(null);
-  const [check, setCheck] = useState<CheckResult | null>(null);
+  const [plan, setPlan] = useState<Plan | null>(null);
+  const [replaceChanged, setReplaceChanged] = useState(true);
+  const [checking, setChecking] = useState("");
 
   async function refresh() { setDocs(await listDocs()); }
   useEffect(() => {
@@ -30,61 +32,68 @@ export function KnowledgeBase() {
   }, []);
   useEffect(() => {
     folderInput.current?.setAttribute("webkitdirectory", "");
-    checkInput.current?.setAttribute("webkitdirectory", "");
   }, []);
 
   const cancelRef = useRef(false);
 
-  async function importFiles(list: FileList | null) {
+  /** Schritt 1: Vor dem Einlesen prüfen, was neu, geändert oder schon vorhanden ist. */
+  async function prepare(list: FileList | null) {
     if (!list?.length) return;
-    const files = Array.from(list).sort((a, b) => filePath(a).localeCompare(filePath(b), "de"));
+    const files = Array.from(list).sort((x, y) => filePath(x).localeCompare(filePath(y), "de"));
+    setReport([]);
+    setPlan(null);
     const known = await listDocs();
+    const next: Plan = { neu: [], geaendert: [], vorhanden: [], keinDokument: [] };
+    let n = 0;
+    for (const file of files) {
+      setChecking(`Prüfe ${++n} von ${files.length} …`);
+      const status = importStatus(known, file);
+      if (status.status === "vorhanden") { next.vorhanden.push(filePath(file)); continue; }
+      const kind = await classify(file).catch((): FileKind => ({ kind: "skip", reason: "Datei konnte nicht geöffnet werden" }));
+      if (kind.kind === "skip") { next.keinDokument.push(`${filePath(file)} (${kind.reason})`); continue; }
+      if (status.status === "geaendert") next.geaendert.push({ file, kind, replaces: status.doc });
+      else next.neu.push({ file, kind });
+    }
+    setChecking("");
+    setPlan(next);
+  }
+
+  /** Schritt 2: Nur neue (und auf Wunsch geänderte) Dateien einlesen. */
+  async function runImport(current: Plan) {
+    const todo = [...current.neu, ...(replaceChanged ? current.geaendert : [])];
+    setPlan(null);
     const lines: string[] = [];
     const push = (line: string) => { lines.push(line); setReport([...lines]); };
     cancelRef.current = false;
-    setCheck(null);
     let n = 0;
-    for (const file of files) {
+    for (const item of todo) {
       n++;
-      if (cancelRef.current) { push(`Abgebrochen vor: ${filePath(file)}`); break; }
-      if (findImported(known, file)) { push(`Bereits vorhanden: ${filePath(file)}`); continue; }
-      const kind = await classify(file).catch(() => ({ kind: "skip", reason: "Datei konnte nicht geöffnet werden" }) as const);
-      if (kind.kind === "skip") { push(`Übersprungen: ${filePath(file)} (${kind.reason})`); continue; }
-      const label = `Datei ${n} von ${files.length}: ${filePath(file)}`;
+      const path = filePath(item.file);
+      if (cancelRef.current) { push(`Abgebrochen vor: ${path}`); break; }
+      const label = `Datei ${n} von ${todo.length}: ${path}`;
       setBusy(label);
       try {
-        const doc = await convertFile(file, personal, (step) => {
+        const doc = await convertFile(item.file, item.replaces ? item.replaces.personal : personal, (step) => {
           setBusy(`${label} – ${step}`);
           window.dispatchEvent(new Event(ACTIVITY_EVENT));
-        }, undefined, kind);
-        await saveDoc(doc);
-        known.push(doc);
-        push(`Übernommen: ${filePath(file)}${doc.note ? ` – ${doc.note}` : ""}`);
+        }, undefined, item.kind);
+        if (item.replaces) {
+          await saveDoc({ ...doc, id: item.replaces.id, agentRelease: item.replaces.agentRelease });
+          push(`Aktualisiert: ${path}${doc.note ? ` – ${doc.note}` : ""}`);
+        } else {
+          await saveDoc(doc);
+          push(`Übernommen: ${path}${doc.note ? ` – ${doc.note}` : ""}`);
+        }
       } catch (e: any) {
-        push(`Fehler: ${filePath(file)} – ${e?.message || "konnte nicht gelesen werden"}`);
+        push(`Fehler: ${path} – ${e?.message || "konnte nicht gelesen werden"}`);
       }
       window.dispatchEvent(new Event(ACTIVITY_EVENT));
       await refresh();
     }
+    if (!todo.length) push("Nichts einzulesen – alle gewählten Dateien sind bereits im Wissensbestand.");
     setBusy("");
     await releaseOcr();
     await refresh();
-  }
-
-  /** Abgleich: Welche Dateien des gewählten Ordners sind im Wissensbestand, welche fehlen? */
-  async function checkFolder(list: FileList | null) {
-    if (!list?.length) return;
-    const files = Array.from(list);
-    const current = await listDocs();
-    const result: CheckResult = { present: [], missing: [], unsupported: [] };
-    for (const file of files.sort((a, b) => filePath(a).localeCompare(filePath(b), "de"))) {
-      if (findImported(current, file)) { result.present.push(filePath(file)); continue; }
-      const kind = await classify(file).catch(() => ({ kind: "skip", reason: "Datei konnte nicht geöffnet werden" }) as const);
-      if (kind.kind === "skip") result.unsupported.push(`${filePath(file)} (${kind.reason})`);
-      else result.missing.push(filePath(file));
-    }
-    setReport([]);
-    setCheck(result);
   }
 
   async function update(doc: KnowledgeDoc, change: Partial<KnowledgeDoc>) {
@@ -134,30 +143,46 @@ export function KnowledgeBase() {
         <div className="backupActions">
           <label className="upload primary">
             Dateien wählen
-            <input type="file" multiple onChange={(e) => { void importFiles(e.target.files); e.target.value = ""; }} disabled={!!busy} />
+            <input type="file" multiple onChange={(e) => { void prepare(e.target.files); e.target.value = ""; }} disabled={!!busy || !!checking} />
           </label>
           <label className="upload">
             Ganzen Ordner wählen
-            <input ref={folderInput} type="file" multiple onChange={(e) => { void importFiles(e.target.files); e.target.value = ""; }} disabled={!!busy} />
-          </label>
-          <label className="upload">
-            Ordner prüfen (ohne Einlesen)
-            <input ref={checkInput} type="file" multiple onChange={(e) => { void checkFolder(e.target.files); e.target.value = ""; }} disabled={!!busy} />
+            <input ref={folderInput} type="file" multiple onChange={(e) => { void prepare(e.target.files); e.target.value = ""; }} disabled={!!busy || !!checking} />
           </label>
         </div>
-        <p className="muted">Bereits eingelesene Dateien werden beim erneuten Einlesen übersprungen. Nach einer Unterbrechung den Ordner einfach noch einmal wählen.</p>
+        <p className="muted">Vor dem Einlesen prüft die App, welche Dateien schon im Wissensbestand sind. Eingelesen wird erst nach deiner Bestätigung, und nur, was neu oder geändert ist.</p>
+        {checking && <p role="status">{checking}</p>}
+        {plan && (
+          <div className="knowledgeCheckResult" aria-label="Prüfung vor dem Einlesen">
+            <p>
+              <b>Prüfung vor dem Einlesen:</b> Neu: {plan.neu.length} · Geändert: {plan.geaendert.length} · Bereits vorhanden: {plan.vorhanden.length} · Kein Dokument: {plan.keinDokument.length}
+            </p>
+            {plan.neu.length > 0 && (<details open><summary>Neu ({plan.neu.length})</summary><ul className="knowledgeReport">{plan.neu.map((x) => <li key={filePath(x.file)}>{filePath(x.file)}</li>)}</ul></details>)}
+            {plan.geaendert.length > 0 && (
+              <details open>
+                <summary>Geändert seit dem letzten Einlesen ({plan.geaendert.length})</summary>
+                <ul className="knowledgeReport">{plan.geaendert.map((x) => <li key={filePath(x.file)}>{filePath(x.file)}</li>)}</ul>
+                <label className="knowledgeCheck"><input type="checkbox" checked={replaceChanged} onChange={(e) => setReplaceChanged(e.target.checked)} /> Geänderte Dateien neu einlesen und alte Fassung ersetzen</label>
+              </details>
+            )}
+            {plan.vorhanden.length > 0 && (<details><summary>Bereits vorhanden, werden übersprungen ({plan.vorhanden.length})</summary><ul className="knowledgeReport">{plan.vorhanden.map((f) => <li key={f}>{f}</li>)}</ul></details>)}
+            {plan.keinDokument.length > 0 && (<details><summary>Kein Dokument, wird nicht übernommen ({plan.keinDokument.length})</summary><ul className="knowledgeReport">{plan.keinDokument.map((f) => <li key={f}>{f}</li>)}</ul></details>)}
+            <div className="backupActions">
+              {(() => {
+                const count = plan.neu.length + (replaceChanged ? plan.geaendert.length : 0);
+                return count > 0
+                  ? <button className="primary" onClick={() => void runImport(plan)}>{count} Datei(en) einlesen</button>
+                  : <p><b>Alle gewählten Dateien sind bereits im Wissensbestand – nichts einzulesen.</b></p>;
+              })()}
+              <button className="secondary" onClick={() => setPlan(null)}>Abbrechen</button>
+            </div>
+          </div>
+        )}
         {busy && (
           <p role="status">
             {busy}{" "}
             <button className="secondary" onClick={() => { cancelRef.current = true; }}>Nach dieser Datei abbrechen</button>
           </p>
-        )}
-        {check && (
-          <div className="knowledgeCheckResult" aria-label="Ergebnis der Prüfung">
-            <p><b>{check.missing.length === 0 ? "Alle lesbaren Dateien des Ordners sind im Wissensbestand." : `${check.missing.length} lesbare Datei(en) fehlen noch.`}</b> Vorhanden: {check.present.length} · Fehlen: {check.missing.length} · Kein Dokument: {check.unsupported.length}</p>
-            {check.missing.length > 0 && (<><p>Fehlen:</p><ul className="knowledgeReport">{check.missing.map((f) => <li key={f}>{f}</li>)}</ul></>)}
-            {check.unsupported.length > 0 && (<><p>Wird nicht übernommen:</p><ul className="knowledgeReport">{check.unsupported.map((f) => <li key={f}>{f}</li>)}</ul></>)}
-          </div>
         )}
         {report.length > 0 && (
           <ul className="knowledgeReport" aria-label="Ergebnis des Einlesens">
