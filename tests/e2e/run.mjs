@@ -217,6 +217,22 @@ await step("Vertraulicher TOP nach § 79: Markierung und Warnung vor dem Druck",
   await page.getByLabel(/Vertraulich nach § 79 BetrVG/).uncheck();
 });
 
+await step("Sitzung abschließen zeigt offene Punkte und fragt die Endzeit ab", async () => {
+  await page.getByRole("button", { name: "Sitzung abschließen" }).click();
+  const dialog = page.getByRole("dialog", { name: "Sitzung abschließen" });
+  await dialog.waitFor();
+  await dialog.getByText(/Punkte? (ist|sind) noch offen/).waitFor();
+  await dialog.getByText("Die rechtzeitige Einladung mit Tagesordnung ist nicht bestätigt.").waitFor();
+  const end = await dialog.getByLabel("Ende der Sitzung").inputValue();
+  if (!/^\d{2}:\d{2}$/.test(end)) throw new Error(`Endzeit unerwartet: ${end}`);
+  await dialog.getByRole("button", { name: "Trotzdem abschließen" }).waitFor();
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "detached" });
+  await page.getByRole("button", { name: "Sitzung abschließen" }).click();
+  await dialog.getByRole("button", { name: "Zurück zur Sitzung" }).click();
+  await dialog.waitFor({ state: "detached" });
+});
+
 await step("Beschlussregister zeigt Beschlüsse mit Umsetzung und Frist", async () => {
   await page.getByRole("button", { name: /^.?\s*Sitzung$/ }).first().click();
   await page.getByPlaceholder("Exakten Wortlaut des Beschlusses eintragen …").fill("Der Betriebsrat beschließt das Testvorhaben.");

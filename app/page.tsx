@@ -24,6 +24,7 @@ import { sessionQuorum, voteQuorum } from "./quorum";
 import { type NameMap, alias, findNameCandidates, plainText, replaceNames } from "./pseudonymize";
 import { type Formalities, emptyFormalities, formalityChecks, normalizeFormalities } from "./formalities";
 import { CONFIDENTIAL_LABEL, confidentialWarning } from "./confidential";
+import { closingIssues, isValidTime } from "./closing-check";
 
 type Vote = {
   yes: number;
@@ -379,6 +380,7 @@ export default function Home() {
   const [uploadingAttachment, setUploadingAttachment] = useState(false);
   const [startingNewSession, setStartingNewSession] = useState(false);
   const [completingSession, setCompletingSession] = useState(false);
+  const [closingDialog, setClosingDialog] = useState<{ end: string } | null>(null);
   const [exportingWord, setExportingWord] = useState(false);
   const [pseudoDialog, setPseudoDialog] = useState<{
     rows: { name: string; alias: string; use: boolean }[];
@@ -709,13 +711,13 @@ export default function Home() {
       return false;
     }
   }
-  async function completeSession() { await guardedTransition(completeSessionImpl); }
-  async function completeSessionImpl() {
+  async function completeSession(end: string) { await guardedTransition(() => completeSessionImpl(end)); }
+  async function completeSessionImpl(end: string) {
     if (completingSession) return;
     const finished: Session = {
       ...latestSessionRef.current,
       status: "Abgeschlossen",
-      end: latestSessionRef.current.end || new Date().toTimeString().slice(0, 5),
+      end: end || latestSessionRef.current.end || berlinTime(),
     };
     latestSessionRef.current = finished;
     setSession(finished);
@@ -2155,6 +2157,21 @@ export default function Home() {
     },
   ];
   const completedChecks = assistantChecks.filter((check) => check.done).length;
+  const openClosingIssues = closingDialog
+    ? closingIssues({
+        quorumState: quorum.state,
+        invitationSentOnTime: session.invitationSentOnTime,
+        chair: session.chair,
+        recorder: session.recorder,
+        tops: session.agenda.map((item) => ({
+          number: item.number,
+          title: item.title,
+          hasNotes: noteTextLength(item.notes) > 0 || (item.dialogue || []).length > 0,
+          decision: item.decision,
+          hasVote: Boolean(item.vote),
+        })),
+      })
+    : [];
   const afterChecks = formalityChecks(session.formalities);
   const completedAfter = afterChecks.filter((check) => check.done).length;
   const setFormalities = (patch: Partial<Formalities>) =>
@@ -2391,7 +2408,7 @@ export default function Home() {
               <button
                 className="primary"
                 disabled={completingSession}
-                onClick={completeSession}
+                onClick={() => setClosingDialog({ end: session.end || berlinTime() })}
               >
                 {completingSession
                   ? "Sitzung wird abgeschlossen …"
@@ -3579,6 +3596,58 @@ export default function Home() {
                 </div>
               </>
             )}
+          </section>
+        </div>
+      )}
+      {closingDialog && (
+        <div className="modalBackdrop" onKeyDown={(e) => { if (e.key === "Escape") setClosingDialog(null); }}>
+          <section className="modal closingModal" role="dialog" aria-modal="true" aria-label="Sitzung abschließen">
+            <div className="modalHead">
+              <div>
+                <p className="eyebrow">Vor dem Abschluss</p>
+                <h2>Sitzung abschließen</h2>
+              </div>
+              <button aria-label="Schließen" onClick={() => setClosingDialog(null)}>×</button>
+            </div>
+            {openClosingIssues.length ? (
+              <div className="closingIssues">
+                <p><strong>{openClosingIssues.length === 1 ? "1 Punkt ist noch offen:" : `${openClosingIssues.length} Punkte sind noch offen:`}</strong></p>
+                <ul>
+                  {openClosingIssues.map((issue) => <li key={issue}>{issue}</li>)}
+                </ul>
+                <p className="micro">Du kannst trotzdem abschließen. Die offenen Punkte erscheinen dann so im Protokoll.</p>
+              </div>
+            ) : (
+              <p className="closingOk">Alle Angaben sind vollständig.</p>
+            )}
+            <label className="closingEnd">
+              Ende der Sitzung
+              <input
+                type="time"
+                autoFocus
+                value={closingDialog.end}
+                onChange={(e) => setClosingDialog({ end: e.target.value })}
+              />
+            </label>
+            {afterChecks.some((check) => !check.done) && (
+              <p className="micro">Nach der Sitzung: {afterChecks.filter((check) => !check.done).length} Punkte (Unterschriften, Abschriften), die du im Protokoll weiter abhaken kannst.</p>
+            )}
+            <div className="modalActions">
+              <button className="secondary" onClick={() => setClosingDialog(null)}>
+                Zurück zur Sitzung
+              </button>
+              <button
+                className="primary"
+                disabled={!isValidTime(closingDialog.end) || completingSession}
+                onClick={() => {
+                  const end = closingDialog.end;
+                  setClosingDialog(null);
+                  void completeSession(end);
+                }}
+              >
+                {openClosingIssues.length ? "Trotzdem abschließen" : "Sitzung abschließen"}
+              </button>
+            </div>
           </section>
         </div>
       )}

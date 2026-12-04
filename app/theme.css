@@ -448,3 +448,11 @@ header {
   align-self: flex-start;
   margin-left: 0;
 }
+
+/* F3: Abschlussfenster */
+.closingModal{max-width:560px}
+.closingIssues ul{margin:6px 0 10px;padding-left:20px}
+.closingIssues li{margin:3px 0;color:var(--ink,#1d2530)}
+.closingIssues strong{color:#7a4a00}
+.closingOk{color:var(--ok);font-weight:600}
+.closingEnd{display:flex;flex-direction:column;gap:4px;margin:12px 0;font-weight:600;max-width:180px}
