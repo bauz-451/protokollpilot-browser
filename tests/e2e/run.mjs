@@ -1,0 +1,189 @@
+/**
+ * Ende-zu-Ende-Test mit erfundenen Daten. Startet einen Browser gegen
+ * `vite preview` (BASE_URL, Standard http://127.0.0.1:4173/) und prüft:
+ * Tresor, Speichern, Anlagen, Verschlüsselung im Speicher, keine
+ * Netzwerkzugriffe nach außen, Sperre, Einzeltab, Word-Export, OCR,
+ * Sicherung und Wiederherstellung.
+ */
+import { createRequire } from "node:module";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const { chromium } = createRequire(import.meta.url)("playwright");
+
+const BASE = process.env.BASE_URL || "http://127.0.0.1:4173/";
+const PASS = "Erfundene-Testpassphrase-2026";
+const MARKER = "GEHEIM-TESTINHALT-4711";
+const origin = new URL(BASE).origin;
+const results = [];
+const step = async (name, fn) => {
+  const t = Date.now();
+  try { await fn(); results.push(`✓ ${name} (${Date.now() - t} ms)`); }
+  catch (e) { results.push(`✗ ${name}: ${e.message}`); throw e; }
+};
+
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 }, acceptDownloads: true });
+const external = [];
+const apiToServer = [];
+const errors = [];
+function watch(page) {
+  page.on("request", (r) => {
+    const u = new URL(r.url());
+    if (!["data:", "blob:"].includes(u.protocol) && u.origin !== origin) external.push(r.url());
+  });
+  page.on("response", (r) => { if (/\/api\//.test(r.url()) && !r.fromServiceWorker()) apiToServer.push(r.url()); });
+  page.on("pageerror", (e) => errors.push(e.message));
+}
+const page = await ctx.newPage();
+watch(page);
+
+async function pngWithText(text) {
+  const p = await ctx.newPage();
+  const data = await p.evaluate((t) => {
+    const c = document.createElement("canvas"); c.width = 900; c.height = 200;
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, 900, 200);
+    g.fillStyle = "#000"; g.font = "48px sans-serif"; g.fillText(t, 30, 110);
+    return c.toDataURL("image/png").split(",")[1];
+  }, text);
+  await p.close();
+  return Buffer.from(data, "base64");
+}
+
+await step("Tresor einrichten und Profil anlegen", async () => {
+  await page.goto(BASE);
+  await page.getByLabel("Passphrase", { exact: true }).fill(PASS);
+  await page.getByLabel("Passphrase wiederholen").fill(PASS);
+  await page.getByRole("button", { name: "Tresor anlegen" }).click();
+  await page.getByLabel("Vorname").fill("Erika");
+  await page.getByLabel("Nachname").fill("Musterfrau");
+  await page.getByLabel("Geburtsdatum").fill("1980-01-01");
+  await page.getByLabel("Arbeitgeber").fill("Beispiel GmbH");
+  await page.getByRole("button", { name: /Profil speichern/ }).click();
+  await page.getByRole("button", { name: /Neue Sitzung starten/ }).waitFor();
+});
+
+await step("Neue Sitzung, Dialogbeitrag und Zwischenspeichern", async () => {
+  await page.getByRole("button", { name: /Neue Sitzung starten/ }).click();
+  await page.getByText(/Automatisch gespeichert/).waitFor({ timeout: 10000 });
+  const box = page.getByPlaceholder("Kernaussage sachlich und möglichst kurz festhalten …");
+  await box.fill(`Beitrag mit ${MARKER}`);
+  await page.getByRole("button", { name: "Beitrag übernehmen" }).click();
+  await page.getByText(MARKER).first().waitFor();
+  await page.getByRole("button", { name: "Zwischenspeichern" }).click();
+  await page.waitForTimeout(1500);
+});
+
+await step("Anlage hochladen und über den Service Worker anzeigen", async () => {
+  const png = await pngWithText("Anlage");
+  const inputs = await page.locator('input[type="file"]').all();
+  let done = false;
+  for (const candidate of inputs) {
+    const accept = (await candidate.getAttribute("accept")) || "";
+    const multiple = await candidate.getAttribute("multiple");
+    if (multiple !== null && /png|image|\.pdf/.test(accept)) {
+      await candidate.setInputFiles({ name: "testbild.png", mimeType: "image/png", buffer: png });
+      done = true; break;
+    }
+  }
+  assert.ok(done, "Datei-Feld für Sitzungsanlagen nicht gefunden");
+  await page.getByText("testbild.png").first().waitFor({ timeout: 10000 });
+  await page.waitForTimeout(1500);
+  const loaded = await page.evaluate(() => [...document.querySelectorAll("img")].filter((i) => i.src.includes("/api/attachments")).map((i) => i.naturalWidth));
+  assert.ok(loaded.length && loaded.every((w) => w > 0), `Anlagenbild nicht geladen: ${JSON.stringify(loaded)}`);
+});
+
+await step("Im Browserspeicher steht kein Klartext", async () => {
+  await page.waitForTimeout(800);
+  const found = await page.evaluate(async (marker) => {
+    const db = await new Promise((res, rej) => { const r = indexedDB.open("protokollpilot-browser"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    const read = (store) => new Promise((res) => { const q = db.transaction(store).objectStore(store).getAll(); q.onsuccess = () => res(q.result); });
+    const all = [...await read("blobs"), ...await read("meta")];
+    const text = all.map((v) => v instanceof Uint8Array ? new TextDecoder("latin1").decode(v) : JSON.stringify(v)).join("\n");
+    return { marker: text.includes(marker), name: text.includes("Musterfrau"), count: all.length };
+  }, MARKER);
+  assert.equal(found.marker, false, "Testinhalt im Klartext gefunden");
+  assert.equal(found.name, false, "Profilname im Klartext gefunden");
+  assert.ok(found.count >= 3);
+  const storage = await page.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }));
+  assert.ok(!storage.includes(MARKER));
+});
+
+await step("Word-Export erzeugt eine Datei", async () => {
+  await page.getByRole("button", { name: /Protokoll/ }).first().click();
+  const button = page.getByRole("button", { name: /Word/ }).first();
+  const [download] = await Promise.all([page.waitForEvent("download", { timeout: 20000 }), button.click()]);
+  const path = await download.path();
+  assert.ok(readFileSync(path).subarray(0, 2).toString() === "PK", "keine DOCX-Datei");
+});
+
+await step("Zweiter Tab wird abgewiesen", async () => {
+  const other = await ctx.newPage();
+  watch(other);
+  await other.goto(BASE);
+  await other.getByText("Die App ist bereits geöffnet").waitFor({ timeout: 10000 });
+  await other.close();
+});
+
+await step("Sperren, falsche und richtige Passphrase, Archiv", async () => {
+  await page.getByRole("button", { name: /Sperren/ }).click();
+  await page.getByRole("heading", { name: "Tresor entsperren" }).waitFor({ timeout: 15000 });
+  await page.getByLabel("Passphrase").fill("falsch-falsch-falsch");
+  await page.getByRole("button", { name: "Entsperren" }).click();
+  await page.getByText(/Passphrase falsch/).waitFor({ timeout: 15000 });
+  await page.getByLabel("Passphrase").fill(PASS);
+  await page.getByRole("button", { name: "Entsperren" }).click();
+  await page.getByRole("button", { name: /Archiv öffnen/ }).click();
+  await page.getByText("Alle Sitzungen auf einen Blick").waitFor({ timeout: 10000 });
+  await page.waitForTimeout(1500);
+  const body = await page.locator("body").innerText();
+  if (process.env.DEBUG) console.log(body);
+  assert.ok(/Entwurf/.test(body), "Sitzung nicht im Archiv");
+});
+
+let backupPath;
+await step("Verschlüsselte Sicherung herunterladen", async () => {
+  await page.getByRole("button", { name: /Datenschutz/ }).first().click();
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Sicherung herunterladen" }).click()]);
+  backupPath = await download.path();
+  const text = readFileSync(backupPath, "utf8");
+  assert.ok(text.includes("protokollpilot-sicherung"));
+  assert.ok(!text.includes(MARKER) && !text.includes("Musterfrau"), "Sicherung enthält Klartext");
+});
+
+await step("Texterkennung läuft lokal (Tesseract, CSP)", async () => {
+  await page.getByRole("button", { name: /^▤\s*Sitzung$|Sitzung$/ }).first().click().catch(() => {});
+  await page.getByRole("button", { name: /Papiernotizen einlesen/ }).first().click();
+  const png = await pngWithText("Betriebsrat Sitzung");
+  await page.locator('.handwritingModal input[type="file"]').setInputFiles({ name: "notiz.png", mimeType: "image/png", buffer: png });
+  const start = page.getByRole("button", { name: /Text erkennen|Erkennung starten|erkennen/i }).first();
+  if (await start.count()) await start.click().catch(() => {});
+  await page.waitForFunction(() => [...document.querySelectorAll(".handwritingModal textarea")].some((t) => /Betriebsrat/i.test(t.value)), null, { timeout: 90000 });
+  const recognized = await page.locator(".handwritingModal textarea").first().inputValue();
+  assert.match(recognized, /Betriebsrat\s+Sitzung/i, `OCR-Ergebnis: ${recognized}`);
+  await page.locator(".handwritingModal .modalHead button").click();
+});
+
+await step("Sicherung in frischem Browser einspielen", async () => {
+  const fresh = await browser.newContext();
+  const p = await fresh.newPage();
+  watch(p);
+  await p.goto(BASE);
+  await p.getByRole("button", { name: /vorhandene Sicherung einspielen/ }).click();
+  await p.getByLabel("Sicherungsdatei").setInputFiles(backupPath);
+  await p.getByLabel("Passphrase").fill(PASS);
+  await p.getByRole("button", { name: "Sicherung einspielen" }).click();
+  await p.getByRole("button", { name: /Archiv öffnen/ }).click();
+  await p.getByText(/Entwurf/).first().waitFor({ timeout: 10000 });
+  await p.getByRole("button", { name: /Öffnen/ }).first().click();
+  await p.getByText(MARKER).first().waitFor({ timeout: 10000 });
+  await fresh.close();
+});
+
+await step("Keine Verbindung nach außen, keine API-Anfrage an den Server", async () => {
+  assert.deepEqual(external, [], `Externe Anfragen: ${external.join(", ")}`);
+  assert.deepEqual(apiToServer, [], `API-Anfragen erreichten den Server: ${apiToServer.join(", ")}`);
+  assert.deepEqual(errors, [], `Seitenfehler: ${errors.join(" | ")}`);
+});
+
+await browser.close();
+console.log(results.join("\n"));

@@ -1,0 +1,10 @@
+/* Tresor-Dialog und Sicherungsbereich. Gestaltung wird später gemeinsam festgelegt. */
+.vaultForm { display: grid; gap: 12px; text-align: left; margin-top: 8px; }
+.vaultForm label { display: grid; gap: 6px; font-weight: 600; }
+.vaultForm input { padding: 10px 12px; border: 1px solid #c9ced6; border-radius: 8px; font: inherit; }
+.vaultError { color: #b42318; margin: 0; }
+.linkButton { background: none; border: 0; color: inherit; text-decoration: underline; cursor: pointer; padding: 4px; }
+.backupPanel { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: flex-start; padding: 16px 20px; border: 1px solid #d0d5dd; border-radius: 12px; margin-bottom: 16px; }
+.backupPanel p { margin: 6px 0 0; }
+.backupActions { display: flex; gap: 8px; flex-wrap: wrap; }
+.backupWarn { color: #b54708; font-weight: 600; }

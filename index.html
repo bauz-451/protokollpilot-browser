@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <!--
+      Inhaltssicherheitsrichtlinie: Die Seite darf nur Dateien vom eigenen
+      Ursprung laden und keine Verbindungen zu fremden Servern aufbauen.
+      Damit können Protokollinhalte technisch nicht nach außen gesendet werden.
+    -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' blob: data:; worker-src 'self' blob:; object-src 'self' blob:; frame-src 'self' blob:; media-src 'self' blob:; base-uri 'self'; form-action 'none'" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <title>ProtokollPilot Betriebsrat</title>
+    <meta name="description" content="Sitzungsprotokolle für den Betriebsrat, verschlüsselt im eigenen Browser" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./src/main.tsx"></script>
+  </body>
+</html>
