@@ -131,6 +131,12 @@ await step("Wissensbestand: Unterlagen lokal einlesen, Regeln, Vault-Export", as
   await page.getByText("Übernommen: Mitbestimmung.pdf").waitFor({ timeout: 20000 });
   await page.getByText("Übernommen: Notiz.md").waitFor();
   await page.getByText(/Übersprungen: Setup\.exe/).waitFor();
+  await page.getByLabel("Dateien wählen").setInputFiles([
+    { name: "Notiz.md", mimeType: "text/markdown", buffer: Buffer.from("# Notiz\n\n## Abschnitt A\n\nInhalt") },
+    { name: "Kaputt.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7 kaputt") },
+  ]);
+  await page.getByText("Bereits vorhanden: Notiz.md").waitFor({ timeout: 10000 });
+  await page.getByText(/Fehler: Kaputt\.pdf/).waitFor({ timeout: 10000 });
   await page.getByText(/Unterlagen \(2, davon 2 für den Agenten freigegeben\)/).waitFor();
   await page.getByRole("button", { name: "Mitbestimmung" }).click();
   await page.getByText(/## Seite 2/).waitFor();

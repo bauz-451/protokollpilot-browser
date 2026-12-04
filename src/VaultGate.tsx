@@ -7,6 +7,8 @@ const LAST_BACKUP_KEY = "protokollpilot-letzte-sicherung";
 type State = "loading" | "unsupported" | "other-tab" | "setup" | "locked" | "open";
 
 export const LOCK_EVENT = "protokollpilot:lock";
+/** Lange Hintergrundarbeiten (z. B. Einlesen von Unterlagen) melden sich hiermit als Aktivität, damit die automatische Sperre nicht mitten hinein greift. */
+export const ACTIVITY_EVENT = "protokollpilot:aktiv";
 
 /** Sperrt die App: Stand sichern, Schlüssel verwerfen, Seite neu laden (leert den Arbeitsspeicher). */
 export async function lockNow() {
@@ -49,6 +51,7 @@ export function VaultGate({ children }: { children: ReactNode }) {
     const reset = () => { clearTimeout(timer); timer = setTimeout(lockNow, AUTO_LOCK_MS); };
     const events = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
     events.forEach((name) => window.addEventListener(name, reset, { passive: true }));
+    window.addEventListener(ACTIVITY_EVENT, reset);
     const onHidden = () => { if (document.visibilityState === "hidden") void flushLocalBackend(); };
     const onLock = () => void lockNow();
     document.addEventListener("visibilitychange", onHidden);
@@ -57,6 +60,7 @@ export function VaultGate({ children }: { children: ReactNode }) {
     return () => {
       clearTimeout(timer);
       events.forEach((name) => window.removeEventListener(name, reset));
+      window.removeEventListener(ACTIVITY_EVENT, reset);
       document.removeEventListener("visibilitychange", onHidden);
       window.removeEventListener("pagehide", onHidden);
       window.removeEventListener(LOCK_EVENT, onLock);

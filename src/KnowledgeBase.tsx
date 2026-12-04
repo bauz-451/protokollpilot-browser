@@ -3,8 +3,12 @@
  * Obsidian-Vault als Zip exportieren. Gestaltung wird später gemeinsam festgelegt.
  */
 import { useEffect, useRef, useState } from "react";
-import { SUPPORTED_EXTENSIONS, convertFile, deleteDoc, listDocs, loadRules, saveDoc, saveRules } from "./knowledge/store";
+import { SUPPORTED_EXTENSIONS, convertFile, deleteDoc, filePath, findImported, isSupported, listDocs, loadRules, saveDoc, saveRules } from "./knowledge/store";
+import { ACTIVITY_EVENT } from "./VaultGate";
 import { DEFAULT_RULES, type KnowledgeDoc, buildObsidianVault, buildZip, headings } from "./knowledge/vault-files";
+
+type CheckResult = { present: string[]; missing: string[]; unsupported: string[] };
+const PREVIEW_LIMIT = 200_000;
 
 export function KnowledgeBase() {
   const [docs, setDocs] = useState<KnowledgeDoc[]>([]);
@@ -16,6 +20,8 @@ export function KnowledgeBase() {
   const [open, setOpen] = useState<string | null>(null);
   const [includePersonal, setIncludePersonal] = useState(false);
   const folderInput = useRef<HTMLInputElement>(null);
+  const checkInput = useRef<HTMLInputElement>(null);
+  const [check, setCheck] = useState<CheckResult | null>(null);
 
   async function refresh() { setDocs(await listDocs()); }
   useEffect(() => {
@@ -24,28 +30,58 @@ export function KnowledgeBase() {
   }, []);
   useEffect(() => {
     folderInput.current?.setAttribute("webkitdirectory", "");
+    checkInput.current?.setAttribute("webkitdirectory", "");
   }, []);
+
+  const cancelRef = useRef(false);
 
   async function importFiles(list: FileList | null) {
     if (!list?.length) return;
-    const files = Array.from(list);
+    const files = Array.from(list).sort((a, b) => filePath(a).localeCompare(filePath(b), "de"));
+    const known = await listDocs();
     const lines: string[] = [];
-    let done = 0;
+    const push = (line: string) => { lines.push(line); setReport([...lines]); };
+    cancelRef.current = false;
+    setCheck(null);
+    let n = 0;
     for (const file of files) {
-      const lower = file.name.toLowerCase();
-      if (!SUPPORTED_EXTENSIONS.some((ext) => lower.endsWith(ext))) { lines.push(`Übersprungen: ${file.name} (Format nicht unterstützt)`); continue; }
-      setBusy(`Wird eingelesen: ${file.name} (${++done} von ${files.length})`);
+      n++;
+      if (cancelRef.current) { push(`Abgebrochen vor: ${filePath(file)}`); break; }
+      if (!isSupported(file.name)) { push(`Übersprungen: ${filePath(file)} (Format nicht unterstützt)`); continue; }
+      if (findImported(known, file)) { push(`Bereits vorhanden: ${filePath(file)}`); continue; }
+      const label = `Datei ${n} von ${files.length}: ${filePath(file)}`;
+      setBusy(label);
       try {
-        const doc = await convertFile(file, personal);
+        const doc = await convertFile(file, personal, (step) => {
+          setBusy(`${label} – ${step}`);
+          window.dispatchEvent(new Event(ACTIVITY_EVENT));
+        });
         await saveDoc(doc);
-        lines.push(`Übernommen: ${file.name}${doc.note ? ` – ${doc.note}` : ""}`);
+        known.push(doc);
+        push(`Übernommen: ${filePath(file)}${doc.note ? ` – ${doc.note}` : ""}`);
       } catch (e: any) {
-        lines.push(`Fehler: ${file.name} – ${e?.message || "konnte nicht gelesen werden"}`);
+        push(`Fehler: ${filePath(file)} – ${e?.message || "konnte nicht gelesen werden"}`);
       }
+      window.dispatchEvent(new Event(ACTIVITY_EVENT));
+      await refresh();
     }
     setBusy("");
-    setReport(lines);
     await refresh();
+  }
+
+  /** Abgleich: Welche Dateien des gewählten Ordners sind im Wissensbestand, welche fehlen? */
+  async function checkFolder(list: FileList | null) {
+    if (!list?.length) return;
+    const files = Array.from(list);
+    const current = await listDocs();
+    const result: CheckResult = { present: [], missing: [], unsupported: [] };
+    for (const file of files.sort((a, b) => filePath(a).localeCompare(filePath(b), "de"))) {
+      if (!isSupported(file.name)) result.unsupported.push(filePath(file));
+      else if (findImported(current, file)) result.present.push(filePath(file));
+      else result.missing.push(filePath(file));
+    }
+    setReport([]);
+    setCheck(result);
   }
 
   async function update(doc: KnowledgeDoc, change: Partial<KnowledgeDoc>) {
@@ -101,8 +137,25 @@ export function KnowledgeBase() {
             Ganzen Ordner wählen
             <input ref={folderInput} type="file" multiple onChange={(e) => { void importFiles(e.target.files); e.target.value = ""; }} disabled={!!busy} />
           </label>
+          <label className="upload">
+            Ordner prüfen (ohne Einlesen)
+            <input ref={checkInput} type="file" multiple onChange={(e) => { void checkFolder(e.target.files); e.target.value = ""; }} disabled={!!busy} />
+          </label>
         </div>
-        {busy && <p role="status">{busy}</p>}
+        <p className="muted">Bereits eingelesene Dateien werden beim erneuten Einlesen übersprungen. Nach einer Unterbrechung den Ordner einfach noch einmal wählen.</p>
+        {busy && (
+          <p role="status">
+            {busy}{" "}
+            <button className="secondary" onClick={() => { cancelRef.current = true; }}>Nach dieser Datei abbrechen</button>
+          </p>
+        )}
+        {check && (
+          <div className="knowledgeCheckResult" aria-label="Ergebnis der Prüfung">
+            <p><b>{check.missing.length === 0 ? "Alle lesbaren Dateien des Ordners sind im Wissensbestand." : `${check.missing.length} lesbare Datei(en) fehlen noch.`}</b> Vorhanden: {check.present.length} · Fehlen: {check.missing.length} · Nicht lesbares Format: {check.unsupported.length}</p>
+            {check.missing.length > 0 && (<><p>Fehlen:</p><ul className="knowledgeReport">{check.missing.map((f) => <li key={f}>{f}</li>)}</ul></>)}
+            {check.unsupported.length > 0 && (<><p>Nicht lesbares Format (z. B. Excel, Bilder, Programme), wird nicht übernommen:</p><ul className="knowledgeReport">{check.unsupported.map((f) => <li key={f}>{f}</li>)}</ul></>)}
+          </div>
+        )}
         {report.length > 0 && (
           <ul className="knowledgeReport" aria-label="Ergebnis des Einlesens">
             {report.map((line, i) => <li key={i}>{line}</li>)}
@@ -134,8 +187,8 @@ export function KnowledgeBase() {
               {doc.note && <p className="backupWarn">{doc.note}</p>}
               {open === doc.id && (
                 <div className="knowledgePreview">
-                  <p className="muted">Quelle: {doc.fileName} · eingelesen {new Date(doc.importedAt).toLocaleString("de-DE")} · Abschnitte: {headings(doc.markdown).length}</p>
-                  <pre>{doc.markdown}</pre>
+                  <p className="muted">Quelle: {doc.path || doc.fileName} · eingelesen {new Date(doc.importedAt).toLocaleString("de-DE")} · Abschnitte: {headings(doc.markdown).length}</p>
+                  <pre>{doc.markdown.length > PREVIEW_LIMIT ? doc.markdown.slice(0, PREVIEW_LIMIT) + "\n\n… (Vorschau gekürzt, das Dokument ist vollständig gespeichert)" : doc.markdown}</pre>
                 </div>
               )}
             </li>
