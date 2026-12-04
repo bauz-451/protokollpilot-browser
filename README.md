@@ -88,3 +88,7 @@ Für den Betrieb in einem Unterordner (z. B. GitHub Pages):
 `BASE_PATH=/protokollpilot-browser/ npm run build`.
 
 Tests verwenden ausschließlich erfundene Daten.
+
+## Keine vorbelegten Rechtsfakten
+
+Eine neue Sitzung startet ohne vorausgefüllte Angaben, die im Protokoll als Tatsache erscheinen würden: „Einladung rechtzeitig zugesandt“ ist nicht angehakt, der Beginn ist die Uhrzeit beim Anlegen der Sitzung (Europe/Berlin), und der Satz zur Belehrung von Ersatzmitgliedern nach § 79 BetrVG erscheint nur, wenn Ersatzmitglieder eingetragen sind. Sonst steht dort „An der Sitzung haben keine Ersatzmitglieder teilgenommen.“ Gespeicherte Sitzungen behalten ihre Werte; fehlt die Angabe zur Einladung, gilt sie als nicht bestätigt.
