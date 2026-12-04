@@ -100,8 +100,11 @@ async function profileApi(request: Request, env: Env) {
   const email = accountEmail(request);
   if (!email) return json({ error: "Nicht angemeldet" }, 401);
   if (request.method === "GET") {
+    // Datensparsamkeit: Das Geburtsdatum wird nicht mehr erhoben; früher gespeicherte Werte werden gelöscht.
+    // Die Spalte bleibt (NOT NULL im Schema) und enthält nur noch einen leeren Text.
+    await env.DB.prepare("UPDATE profiles SET birth_date = '' WHERE email = ? AND birth_date <> ''").bind(email).run();
     const profile = await env.DB.prepare(
-      "SELECT email, first_name AS firstName, last_name AS lastName, birth_date AS birthDate, employer, committee FROM profiles WHERE email = ? LIMIT 1",
+      "SELECT email, first_name AS firstName, last_name AS lastName, employer, committee FROM profiles WHERE email = ? LIMIT 1",
     )
       .bind(email)
       .first();
@@ -117,21 +120,20 @@ async function profileApi(request: Request, env: Env) {
     const body = (await request.json()) as Record<string, string>;
     const firstName = body.firstName?.trim(),
       lastName = body.lastName?.trim(),
-      birthDate = body.birthDate?.trim(),
       employer = body.employer?.trim(),
       committee = body.committee?.trim();
-    if (!firstName || !lastName || !birthDate || !employer || !committee)
+    if (!firstName || !lastName || !employer || !committee)
       return json(
         { error: "Alle Pflichtfelder müssen ausgefüllt werden." },
         400,
       );
     await env.DB.prepare(
-      "INSERT INTO profiles (email, first_name, last_name, birth_date, employer, committee) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET first_name=excluded.first_name, last_name=excluded.last_name, birth_date=excluded.birth_date, employer=excluded.employer, committee=excluded.committee, updated_at=CURRENT_TIMESTAMP",
+      "INSERT INTO profiles (email, first_name, last_name, birth_date, employer, committee) VALUES (?, ?, ?, '', ?, ?) ON CONFLICT(email) DO UPDATE SET first_name=excluded.first_name, last_name=excluded.last_name, birth_date='', employer=excluded.employer, committee=excluded.committee, updated_at=CURRENT_TIMESTAMP",
     )
-      .bind(email, firstName, lastName, birthDate, employer, committee)
+      .bind(email, firstName, lastName, employer, committee)
       .run();
     return json({
-      profile: { email, firstName, lastName, birthDate, employer, committee },
+      profile: { email, firstName, lastName, employer, committee },
     });
   }
   return json({ error: "Methode nicht erlaubt" }, 405);
