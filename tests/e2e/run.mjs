@@ -233,6 +233,29 @@ await step("Sitzung abschließen zeigt offene Punkte und fragt die Endzeit ab", 
   await dialog.waitFor({ state: "detached" });
 });
 
+await step("TOP entfernen fragt nach und lässt sich rückgängig machen", async () => {
+  await page.locator("button.addTop").click();
+  const title = page.getByLabel("Titel des Tagesordnungspunkts");
+  await title.fill("Löschprobe");
+  const count = () => page.locator(".agendaList", { hasText: "Löschprobe" }).count();
+  let message = "";
+  page.once("dialog", (d) => { message = d.message(); d.dismiss(); });
+  await page.getByRole("button", { name: "TOP entfernen" }).click();
+  if (!message.includes("Löschprobe entfernen?")) throw new Error(`Rückfrage fehlt: ${message}`);
+  if ((await count()) === 0) throw new Error("TOP trotz Abbruch entfernt");
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "TOP entfernen" }).click();
+  await page.locator(".undoBar").getByText(/Löschprobe entfernt/).waitFor();
+  await page.waitForFunction(() => !document.querySelector(".agendaList")?.textContent?.includes("Löschprobe"));
+  await page.locator(".undoBar").getByRole("button", { name: "Rückgängig" }).click();
+  await page.locator(".agendaList", { hasText: "Löschprobe" }).waitFor();
+  await page.locator(".undoBar").waitFor({ state: "detached" });
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "TOP entfernen" }).click();
+  await page.waitForFunction(() => !document.querySelector(".agendaList")?.textContent?.includes("Löschprobe"));
+  await page.locator(".agendaList button").first().click();
+});
+
 await step("Beschlussregister zeigt Beschlüsse mit Umsetzung und Frist", async () => {
   await page.getByRole("button", { name: /^.?\s*Sitzung$/ }).first().click();
   await page.getByPlaceholder("Exakten Wortlaut des Beschlusses eintragen …").fill("Der Betriebsrat beschließt das Testvorhaben.");
