@@ -15,6 +15,17 @@ let engineModule: Promise<EngineModule> | null = null;
 const engineApi = () => (engineModule ||= import("./agent/engine"));
 
 const SEARCH_URL = "https://duckduckgo.com/?q=";
+const CRASHED_KEY = "protokollpilot:modell-abgestuerzt";
+
+/** Modelle, bei denen die Grafikkarte auf diesem Gerät abgebrochen hat (nur Modellnamen, keine Inhalte). */
+function readCrashed(): string[] {
+  try { return JSON.parse(localStorage.getItem(CRASHED_KEY) || "[]"); } catch { return []; }
+}
+function writeCrashed(list: string[]) {
+  try { localStorage.setItem(CRASHED_KEY, JSON.stringify(list)); } catch { /* nicht verfügbar */ }
+}
+const vram = (b: ModelBase) => MODELS.find((m) => m.id === b)!.vramMB;
+const smaller = (b: ModelBase) => MODELS.find((m) => m.vramMB < vram(b))?.id ?? null;
 
 function toSources(hits: Hit[]) {
   return hits.map((h) => ({ docTitle: h.docTitle, section: h.section, text: h.text.slice(0, 1500) }));
@@ -32,6 +43,7 @@ export function Agent() {
   const [busy, setBusy] = useState("");
   const [draft, setDraft] = useState("");
   const [released, setReleased] = useState<number | null>(null);
+  const [crashed, setCrashed] = useState<string[]>(readCrashed);
   const [searchFor, setSearchFor] = useState<{ id: string; query: string } | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -61,8 +73,24 @@ export function Agent() {
   const id = base && hw ? modelId(base, hw.f16) : "";
   const isCached = !!base && cached.includes(base);
 
+  function handleGpuLoss(error: unknown) {
+    if (!(error instanceof Error) || error.name !== "GpuLostError" || !base) return false;
+    const next = smaller(base);
+    const list = [...new Set([...crashed, base])];
+    setCrashed(list);
+    writeCrashed(list);
+    setLoaded("");
+    setProgress("");
+    setModelError(`${error.message}${next ? ` Ich habe „${MODELS.find((m) => m.id === next)!.label}“ ausgewählt.` : ""}`);
+    if (next) setBase(next);
+    return true;
+  }
+
   async function start() {
-    if (!id) return;
+    if (!id || !base) return;
+    const tooBig = rec?.base && vram(base) > vram(rec.base);
+    if (crashed.includes(base) && !window.confirm("Mit diesem Modell ist die Grafikkarte auf diesem Gerät schon einmal abgebrochen. Trotzdem starten?")) return;
+    if (!crashed.includes(base) && tooBig && !window.confirm("Dieses Modell ist größer als für dein Gerät empfohlen. Reicht der Grafikspeicher nicht, bricht die Grafikkarte ab. Trotzdem starten?")) return;
     setModelError("");
     setProgress("Modell wird gestartet …");
     const keepAlive = setInterval(() => window.dispatchEvent(new Event(ACTIVITY_EVENT)), 30_000);
@@ -73,7 +101,7 @@ export function Agent() {
       setProgress("");
     } catch (error) {
       setProgress("");
-      setModelError(error instanceof Error ? error.message : String(error));
+      if (!handleGpuLoss(error)) setModelError(error instanceof Error ? error.message : String(error));
     } finally {
       clearInterval(keepAlive);
     }
@@ -88,6 +116,7 @@ export function Agent() {
     event.preventDefault();
     const q = question.trim();
     if (!q || busy) return;
+    setModelError("");
     setBusy("Wissensbestand wird durchsucht …");
     setDraft("");
     const keepAlive = setInterval(() => window.dispatchEvent(new Event(ACTIVITY_EVENT)), 30_000);
@@ -121,7 +150,10 @@ export function Agent() {
       setChats((list) => [...list, entry]);
       setQuestion("");
     } catch (error) {
-      setModelError(error instanceof Error ? error.message : String(error));
+      if (!handleGpuLoss(error)) {
+        setModelError(error instanceof Error ? error.message : String(error));
+        setLoaded((await engineApi()).loadedModel());
+      }
     } finally {
       clearInterval(keepAlive);
       setBusy("");
@@ -168,6 +200,7 @@ export function Agent() {
                     {m.label} · Download ca. {m.downloadGB.toLocaleString("de-DE")} GB
                     {rec?.base === m.id ? " · empfohlen" : ""}
                     {cached.includes(m.id) ? " · heruntergeladen" : ""}
+                    {crashed.includes(m.id) ? " · auf diesem Gerät abgebrochen" : rec?.base && m.vramMB > vram(rec.base) ? " · größer als empfohlen" : ""}
                   </span>
                 </label>
               ))}
