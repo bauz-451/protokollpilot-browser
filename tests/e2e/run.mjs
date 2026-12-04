@@ -185,6 +185,28 @@ await step("Auszug nach § 34 Abs. 2 enthält nur ausgewählte TOPs", async () =
   assert.ok(top1Discussion.includes(MARKER), "Diskussion fehlt");
 });
 
+await step("Vertraulicher TOP nach § 79: Markierung und Warnung vor dem Druck", async () => {
+  await page.getByRole("button", { name: /^.?\s*Sitzung$/ }).first().click();
+  const toggle = page.getByLabel(/Vertraulich nach § 79 BetrVG/);
+  await toggle.check();
+  await page.locator(".agendaList .confidentialTag").first().waitFor();
+  await page.getByRole("button", { name: /Protokoll/ }).first().click();
+  await page.locator(".paper .confidentialNote").first().waitFor();
+  await page.evaluate(() => { window.__printed = []; });
+  const messages = [];
+  page.once("dialog", (d) => { messages.push(d.message()); d.dismiss(); });
+  await page.getByRole("button", { name: /Als PDF speichern/ }).click();
+  await page.waitForTimeout(300);
+  assert.match(messages[0] || "", /§ 79 BetrVG/);
+  assert.equal(await page.evaluate(() => window.__printed.length), 0, "Druck trotz Abbruch");
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: /Als PDF speichern/ }).click();
+  await page.waitForFunction(() => window.__printed.length > 0);
+  assert.match(await page.evaluate(() => window.__printed.pop()), /Geheimhaltungspflicht nach § 79 BetrVG/);
+  await page.getByRole("button", { name: /^.?\s*Sitzung$/ }).first().click();
+  await page.getByLabel(/Vertraulich nach § 79 BetrVG/).uncheck();
+});
+
 await step("Beschlussregister zeigt Beschlüsse mit Umsetzung und Frist", async () => {
   await page.getByRole("button", { name: /^.?\s*Sitzung$/ }).first().click();
   await page.getByPlaceholder("Exakten Wortlaut des Beschlusses eintragen …").fill("Der Betriebsrat beschließt das Testvorhaben.");

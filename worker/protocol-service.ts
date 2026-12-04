@@ -14,6 +14,7 @@ function validSession(s: unknown, id: string): s is Record<string, any> {
   for (const a of s.agenda) {
     if (!record(a) || !validId(a.id) || ids.has(a.id) || ["number", "title", "description", "notes", "decision"].some(k => typeof a[k] !== "string")) return false;
     ids.add(a.id);
+    if (a.confidential !== undefined && typeof a.confidential !== "boolean") return false;
     if (a.dialogue !== undefined && (!Array.isArray(a.dialogue) || a.dialogue.some((d: any) => !record(d) || !validId(d.id) || typeof d.speaker !== "string" || typeof d.text !== "string" || !["Wortbeitrag", "Vorschlag", "Einwand", "Frage", "Antwort"].includes(d.kind)))) return false;
     if (a.vote && (!record(a.vote) || ["yes", "no", "abstain", "notPresent", "eligible"].some(k => !Number.isSafeInteger(a.vote[k]) || a.vote[k] < 0) || typeof a.vote.wording !== "string")) return false;
   }
