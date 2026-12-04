@@ -24,6 +24,12 @@ installiert und es gibt keinen Server, der Protokollinhalte empfängt.
   Gesamtsicherung (`.ppsicherung`) herunterladen und beim Einrichten wieder
   einspielen. Ohne Sicherung sind die Daten beim Löschen der Browserdaten weg.
 
+## Wissensbestand (Obsidian-Vault)
+
+Im Reiter „Wissensbestand“ werden Unterlagen (PDF, Word .docx, Text, Markdown) ausschließlich im Browser in Markdown umgewandelt und verschlüsselt im Tresor gespeichert. PDF-Seiten werden zu Abschnitten („Seite N“), damit der KI-Agent Fundstellen zitieren kann. Unterlagen mit personenbezogenen Daten werden gekennzeichnet und sind erst nach ausdrücklicher Freigabe für den Agenten nutzbar.
+
+Die Regeldatei „00 Regeln für den KI-Agenten.md“ ist in der App bearbeitbar. Der Export erzeugt ein Zip mit der Ordnerstruktur eines Obsidian-Vaults (Regeldatei, Index, Ordner „Unterlagen“). Das Zip ist unverschlüsselt und gehört nur auf ein verschlüsseltes Laufwerk.
+
 ## Entwicklung
 
 ```bash

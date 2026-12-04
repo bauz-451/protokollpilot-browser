@@ -116,6 +116,47 @@ await step("Word-Export erzeugt eine Datei", async () => {
   assert.ok(readFileSync(path).subarray(0, 2).toString() === "PK", "keine DOCX-Datei");
 });
 
+await step("Wissensbestand: Unterlagen lokal einlesen, Regeln, Vault-Export", async () => {
+  const KMARK = "WISSEN-GEHEIM-0815";
+  const pdfPage = await ctx.newPage();
+  await pdfPage.setContent(`<h1>Mitbestimmung</h1><p>${KMARK} Paragraf 87 Absatz 1</p><p style="page-break-before:always">Zweite Seite Arbeitszeit</p>`);
+  const pdf = await pdfPage.pdf({ format: "A4" });
+  await pdfPage.close();
+  await page.getByRole("button", { name: /Wissensbestand/ }).click();
+  await page.getByLabel("Dateien wählen").setInputFiles([
+    { name: "Mitbestimmung.pdf", mimeType: "application/pdf", buffer: pdf },
+    { name: "Notiz.md", mimeType: "text/markdown", buffer: Buffer.from("# Notiz\n\n## Abschnitt A\n\nInhalt") },
+    { name: "Setup.exe", mimeType: "application/octet-stream", buffer: Buffer.from("MZ") },
+  ]);
+  await page.getByText("Übernommen: Mitbestimmung.pdf").waitFor({ timeout: 20000 });
+  await page.getByText("Übernommen: Notiz.md").waitFor();
+  await page.getByText(/Übersprungen: Setup\.exe/).waitFor();
+  await page.getByText(/Unterlagen \(2, davon 2 für den Agenten freigegeben\)/).waitFor();
+  await page.getByRole("button", { name: "Mitbestimmung" }).click();
+  await page.getByText(/## Seite 2/).waitFor();
+  await page.getByText(new RegExp(KMARK)).first().waitFor();
+  const rules = page.getByLabel("Regeldatei");
+  await rules.fill((await rules.inputValue()) + "\n## 6. Testregel\n");
+  await page.getByRole("button", { name: "Regeln speichern" }).click();
+  await page.waitForTimeout(500);
+  const plain = await page.evaluate(async (marker) => {
+    const db = await new Promise((res) => { const r = indexedDB.open("protokollpilot-browser"); r.onsuccess = () => res(r.result); });
+    const all = await new Promise((res) => { const q = db.transaction("blobs").objectStore("blobs").getAll(); q.onsuccess = () => res(q.result); });
+    return all.some((v) => new TextDecoder("latin1").decode(v).includes(marker) || new TextDecoder("latin1").decode(v).includes("Testregel"));
+  }, KMARK);
+  assert.equal(plain, false, "Wissensbestand im Klartext gespeichert");
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Vault als Zip herunterladen" }).click()]);
+  const zipPath = await dl.path();
+  const { execFileSync } = await import("node:child_process");
+  const list = execFileSync("unzip", ["-Z1", zipPath]).toString();
+  assert.match(list, /ProtokollPilot-Wissen\/00 Regeln für den KI-Agenten\.md/);
+  assert.match(list, /ProtokollPilot-Wissen\/Unterlagen\/Mitbestimmung\.md/);
+  const md = execFileSync("unzip", ["-p", zipPath, "ProtokollPilot-Wissen/Unterlagen/Mitbestimmung.md"]).toString();
+  assert.match(md, /quelle: "Mitbestimmung\.pdf"/);
+  assert.match(md, new RegExp(KMARK));
+  assert.match(execFileSync("unzip", ["-p", zipPath, "ProtokollPilot-Wissen/00 Regeln für den KI-Agenten.md"]).toString(), /Testregel/);
+});
+
 await step("Zweiter Tab wird abgewiesen", async () => {
   const other = await ctx.newPage();
   watch(other);
@@ -176,6 +217,9 @@ await step("Sicherung in frischem Browser einspielen", async () => {
   await p.getByText(/Entwurf/).first().waitFor({ timeout: 10000 });
   await p.getByRole("button", { name: /Öffnen/ }).first().click();
   await p.getByText(MARKER).first().waitFor({ timeout: 10000 });
+  await p.getByRole("button", { name: /Wissensbestand/ }).click();
+  await p.getByText(/Unterlagen \(2, davon 2 für den Agenten freigegeben\)/).waitFor({ timeout: 10000 });
+  assert.match(await p.getByLabel("Regeldatei").inputValue(), /Testregel/);
   await fresh.close();
 });
 

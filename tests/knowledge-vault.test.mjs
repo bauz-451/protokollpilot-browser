@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { execFileSync } from "node:child_process";
+import ts from "typescript";
+
+const src = readFileSync(new URL("../src/knowledge/vault-files.ts", import.meta.url), "utf8");
+const dir = mkdtempSync(join(tmpdir(), "wissen-"));
+const file = join(dir, "vault-files.mjs");
+writeFileSync(file, ts.transpileModule(src, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText);
+const m = await import(file);
+
+const doc = (over) => ({ id: "1", title: "BetrVG Auszug", fileName: "BetrVG.pdf", importedAt: "2026-12-04T09:00:00Z", markdown: "# BetrVG Auszug\n\n## Seite 1\n\nText\n", agentRelease: true, personal: false, ...over });
+
+test("Dateinamen sind unter Windows und in Obsidian gültig", () => {
+  assert.equal(m.safeFileName('a/b:c*?"<>|#^[x]. '), "a b c x");
+  assert.equal(m.safeFileName("   "), "Dokument");
+  assert.equal(m.titleFromFileName("Gesetz § 87.docx"), "Gesetz § 87");
+});
+
+test("PDF-Seiten werden als Abschnitte übernommen", () => {
+  const md = m.pdfPagesToMarkdown("Titel", ["Erste Seite", "  "]);
+  assert.match(md, /^# Titel\n\n## Seite 1\n\nErste Seite\n\n## Seite 2\n\n_\(kein Text erkannt\)_/);
+  assert.deepEqual(m.headings(md), ["Titel", "Seite 1", "Seite 2"]);
+});
+
+test("Vault enthält Regeln, Index und Unterlagen; personenbezogene nur auf Wunsch", () => {
+  const docs = [doc(), doc({ id: "2", title: "Wochenraster", personal: true, agentRelease: false }), doc({ id: "3" })];
+  const files = m.buildObsidianVault(docs, "# Regeln", { includePersonal: false });
+  const paths = files.map((f) => f.path);
+  assert.ok(paths.includes("ProtokollPilot-Wissen/" + m.RULES_FILE_NAME));
+  assert.ok(paths.includes("ProtokollPilot-Wissen/Unterlagen/BetrVG Auszug.md"));
+  assert.ok(paths.includes("ProtokollPilot-Wissen/Unterlagen/BetrVG Auszug (2).md"));
+  assert.ok(!paths.some((p) => p.includes("Wochenraster")));
+  const withPersonal = m.buildObsidianVault(docs, "# Regeln", { includePersonal: true });
+  const raster = withPersonal.find((f) => f.path.includes("Wochenraster"));
+  assert.match(raster.content, /personenbezogen: true\nagent_freigabe: false/);
+  assert.match(withPersonal.find((f) => f.path.endsWith("Index.md")).content, /Wochenraster\]\] \(nicht für den Agenten freigegeben\)/);
+});
+
+test("Regeldatei enthält die verbindlichen Vorgaben", () => {
+  for (const s of ["ausschließlich aus den Unterlagen", "[Quelle: Dokument, Abschnitt]", "ausdrücklicher Freigabe", "fragt, ob dazu recherchiert werden darf"]) assert.ok(m.DEFAULT_RULES.includes(s), s);
+});
+
+test("Zip lässt sich mit unzip prüfen und lesen", () => {
+  assert.equal(m.crc32(new TextEncoder().encode("123456789")), 0xcbf43926);
+  const zip = m.buildZip([{ path: "Ordner/Übersicht.md", content: "# Hallo Ä\n" }, { path: "b.md", content: "x" }]);
+  const z = join(dir, "t.zip");
+  writeFileSync(z, zip);
+  execFileSync("unzip", ["-tq", z]);
+  assert.equal(execFileSync("unzip", ["-p", z, "Ordner/Übersicht.md"]).toString(), "# Hallo Ä\n");
+});
