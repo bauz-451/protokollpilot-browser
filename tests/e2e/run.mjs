@@ -162,6 +162,22 @@ await step("Wissensbestand: Unterlagen lokal einlesen, Regeln, Vault-Export", as
   await confirm("Neu: 1", 1);
   await page.getByText("Übernommen: BV.docx").waitFor({ timeout: 20000 });
   await page.getByText(/Unterlagen \(4, davon 4 für den Agenten freigegeben\)/).waitFor();
+  // Doppelte Unterlagen: Kopie als personenbezogen (nicht freigegeben) einlesen, dann aufräumen.
+  await page.getByLabel(/personenbezogene Daten/).check();
+  await page.getByLabel("Dateien wählen").setInputFiles([fileAt("Notiz Kopie.md", readFileSync(notiz))]);
+  await confirm("Neu: 1", 1);
+  await page.getByText("Übernommen: Notiz Kopie.md").waitFor({ timeout: 10000 });
+  await page.getByLabel(/personenbezogene Daten/).uncheck();
+  await page.getByText(/Unterlagen \(5, davon 4 für den Agenten freigegeben\)/).waitFor();
+  await page.getByRole("button", { name: "Doppelte Unterlagen suchen" }).click();
+  const dupBox = page.getByLabel("Doppelte Unterlagen");
+  await dupBox.getByText(/wird gelöscht – Notiz Kopie\.md · nicht freigegeben/).waitFor();
+  await dupBox.getByText(/bleibt – Notiz\.md · freigegeben/).waitFor();
+  await dupBox.getByRole("button", { name: "1 Kopie(n) löschen" }).click();
+  await page.getByText("1 doppelte Kopie(n) gelöscht.").waitFor();
+  await page.getByText(/Unterlagen \(4, davon 4 für den Agenten freigegeben\)/).waitFor();
+  await page.getByRole("button", { name: "Doppelte Unterlagen suchen" }).click();
+  await page.getByText("Keine doppelten Unterlagen gefunden.").waitFor();
   await page.getByRole("button", { name: "Mitbestimmung" }).click();
   await page.getByText(/## Seite 2/).waitFor();
   await page.getByText(new RegExp(KMARK)).first().waitFor();

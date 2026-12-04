@@ -52,3 +52,22 @@ test("Zip lässt sich mit unzip prüfen und lesen", () => {
   execFileSync("unzip", ["-tq", z]);
   assert.equal(execFileSync("unzip", ["-p", z, "Ordner/Übersicht.md"]).toString(), "# Hallo Ä\n");
 });
+
+test("Doppelte: gleicher Text oder gleicher Name und Größe; nur nicht freigegebene Kopien werden gelöscht", () => {
+  const d = (id, over) => doc({ id, importedAt: `2026-12-04T09:0${id}:00Z`, ...over });
+  const docs = [
+    d("1", { markdown: "A", agentRelease: true }),
+    d("2", { markdown: "A", agentRelease: false, fileName: "Kopie.pdf" }),
+    d("3", { markdown: "B", fileName: "x.pdf", size: 10, agentRelease: false }),
+    d("4", { markdown: "B2", fileName: "X.pdf", size: 10, agentRelease: false }),
+    d("5", { markdown: "C", fileName: "index.ts", size: 1 }),
+    d("6", { markdown: "D", fileName: "index.ts", size: 2 }),
+  ];
+  const groups = m.duplicateGroups(docs, (x) => x.markdown);
+  assert.deepEqual(groups.map((g) => g.map((x) => x.id).sort()), [["1", "2"], ["3", "4"]]);
+  assert.deepEqual(m.duplicatesToDelete(groups[0]).map((x) => x.id), ["2"]);
+  // keine Kopie freigegeben: die zuletzt eingelesene bleibt
+  assert.deepEqual(m.duplicatesToDelete(groups[1]).map((x) => x.id), ["3"]);
+  // alle freigegeben: nichts löschen
+  assert.deepEqual(m.duplicatesToDelete([d("7", { agentRelease: true }), d("8", { agentRelease: true })]), []);
+});

@@ -183,3 +183,39 @@ export function buildZip(files: { path: string; content: string | Uint8Array }[]
   for (const c of [...chunks, ...central, end]) { out.set(c, pos); pos += c.length; }
   return out;
 }
+
+/**
+ * Doppelte Unterlagen finden. Zwei Einträge gelten als doppelt, wenn ihr Text
+ * gleich ist (gleicher Hash) oder Dateiname und Dateigröße übereinstimmen.
+ * Ergebnis: Gruppen mit mindestens zwei Einträgen.
+ */
+export function duplicateGroups(docs: KnowledgeDoc[], contentHash: (doc: KnowledgeDoc) => string) {
+  const parent = new Map<string, string>();
+  const find = (x: string): string => { while (parent.get(x) !== x) { const p = parent.get(parent.get(x)!)!; parent.set(x, p); x = p; } return x; };
+  const union = (a: string, b: string) => { const ra = find(a), rb = find(b); if (ra !== rb) parent.set(ra, rb); };
+  for (const d of docs) parent.set(d.id, d.id);
+  const firstByKey = new Map<string, string>();
+  for (const d of docs) {
+    const keys = ["c:" + contentHash(d)];
+    if (d.size !== undefined) keys.push(`n:${d.fileName.toLowerCase()}|${d.size}`);
+    for (const k of keys) {
+      const first = firstByKey.get(k);
+      if (first) union(first, d.id); else firstByKey.set(k, d.id);
+    }
+  }
+  const groups = new Map<string, KnowledgeDoc[]>();
+  for (const d of docs) { const r = find(d.id); groups.set(r, [...(groups.get(r) || []), d]); }
+  return [...groups.values()].filter((g) => g.length > 1);
+}
+
+/**
+ * Welche Kopien einer Gruppe werden gelöscht? Gelöscht werden nur Einträge,
+ * die nicht für den Agenten freigegeben sind; mindestens ein Eintrag bleibt
+ * immer erhalten (bevorzugt ein freigegebener, sonst der zuletzt eingelesene).
+ */
+export function duplicatesToDelete(group: KnowledgeDoc[]) {
+  const released = group.filter((d) => d.agentRelease);
+  if (released.length) return group.filter((d) => !d.agentRelease);
+  const keep = [...group].sort((a, b) => b.importedAt.localeCompare(a.importedAt))[0];
+  return group.filter((d) => d !== keep);
+}
