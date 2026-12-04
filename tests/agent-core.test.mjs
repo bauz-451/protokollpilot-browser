@@ -69,3 +69,9 @@ test("Modellvorschlag nach Hardware", () => {
   assert.equal(m.modelId("Qwen3.5-4B", true), "Qwen3.5-4B-q4f16_1-MLC");
   assert.equal(m.modelId("Qwen3.5-4B", false), "Qwen3.5-4B-q4f32_1-MLC");
 });
+
+test("Abbruch der Grafikkarte wird erkannt", () => {
+  assert.equal(m.isGpuLost(new Error("A valid external Instance reference no longer exists.")), true);
+  assert.equal(m.isGpuLost(new Error("Device was lost. This can happen due to insufficient memory")), true);
+  assert.equal(m.isGpuLost(new Error("Kein Modell geladen.")), false);
+});

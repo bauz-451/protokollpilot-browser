@@ -9,7 +9,7 @@
  * Hauptfenster, damit diese Richtlinie auch für das Modell gilt.
  */
 import { type MLCEngine, type ModelRecord, CreateMLCEngine, hasModelInCache, prebuiltAppConfig } from "@mlc-ai/web-llm";
-import { type Hardware, type ModelBase, MODELS, modelId } from "./core";
+import { type Hardware, type ModelBase, MODELS, isGpuLost, modelId } from "./core";
 
 export function modelRecord(id: string): ModelRecord {
   const record = prebuiltAppConfig.model_list.find((m) => m.model_id === id);
@@ -66,8 +66,15 @@ export async function loadModel(id: string, progress: (text: string, fraction: n
   if (engine && loadedId === id) return;
   if (!(await isModelCached(id))) throw new Error("Das Modell ist noch nicht heruntergeladen. Bitte zuerst über „Modell herunterladen“ laden.");
   await unloadModel();
-  engine = await CreateMLCEngine(id, { appConfig: appConfig(), initProgressCallback: (r) => progress(r.text, r.progress) });
-  loadedId = id;
+  try {
+    engine = await CreateMLCEngine(id, { appConfig: appConfig(), initProgressCallback: (r) => progress(r.text, r.progress) });
+    loadedId = id;
+  } catch (error) {
+    engine = null;
+    loadedId = "";
+    if (isGpuLost(error)) throw new GpuLostError(id);
+    throw error;
+  }
 }
 
 export async function unloadModel() {
@@ -76,10 +83,39 @@ export async function unloadModel() {
   loadedId = "";
 }
 
+/** Die Grafikkarte hat das Modell verloren (meist zu wenig Grafikspeicher oder Zeitlimit des Treibers). */
+export class GpuLostError extends Error {
+  constructor(public modelId: string) {
+    super("Die Grafikkarte hat das Sprachmodell abgebrochen – meist reicht der Grafikspeicher für dieses Modell nicht. Das Modell wurde beendet. Bitte ein kleineres Modell starten.");
+    this.name = "GpuLostError";
+  }
+}
+
+/** Nach einem Abbruch: Engine verwerfen, damit ein neuer Start sauber beginnt. */
+async function resetAfterLoss() {
+  const lost = loadedId;
+  const old = engine;
+  engine = null;
+  loadedId = "";
+  if (old) { try { await old.unload(); } catch { /* Gerät bereits verloren */ } }
+  return lost;
+}
+
 /** Fragt das Modell; gibt Teiltexte während der Erzeugung weiter. */
 export async function generate(messages: { role: "system" | "user"; content: string }[], onText: (text: string) => void) {
   if (!engine) throw new Error("Kein Modell geladen.");
-  const stream = await engine.chat.completions.create({
+  try {
+    return await run(engine, messages, onText);
+  } catch (error) {
+    // Nach jedem Fehler die Engine verwerfen; ein neuer Start ist schneller als ein halb kaputter Zustand.
+    const lost = await resetAfterLoss();
+    if (isGpuLost(error)) throw new GpuLostError(lost);
+    throw new Error(`Die Antwort konnte nicht erstellt werden (${error instanceof Error ? error.message : String(error)}). Das Modell wurde beendet; bitte erneut starten.`);
+  }
+}
+
+async function run(current: MLCEngine, messages: { role: "system" | "user"; content: string }[], onText: (text: string) => void) {
+  const stream = await current.chat.completions.create({
     messages,
     stream: true,
     temperature: 0.1,

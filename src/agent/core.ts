@@ -244,3 +244,10 @@ export function recommend(hw: Hardware): { base: ModelBase | null; reason: strin
   if (mem >= 4) return { base: "Qwen3.5-2B", reason: `Erkannt: ${name}, etwa ${mem} GB Arbeitsspeicher. Das 2B-Modell ist die sichere Wahl.` };
   return { base: "Qwen3.5-0.8B", reason: `Erkannt: ${name}, wenig Arbeitsspeicher. Nur das kleinste Modell ist zu empfehlen.` };
 }
+
+/** Erkennt Fehlermeldungen, die einen Abbruch der Grafikkarte (WebGPU-Gerät verloren) bedeuten. */
+export function isGpuLost(error: unknown) {
+  const text = error instanceof Error ? `${error.name} ${error.message}` : String(error);
+  return /instance reference|device (was )?lost|device is lost|gpudevice|out of memory|\boom\b|DeviceLostError|external instance/i.test(text);
+}
+

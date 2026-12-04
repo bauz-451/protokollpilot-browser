@@ -2187,7 +2187,11 @@ export default function Home() {
                       ? "Sitzungsprotokoll"
                       : tab === "archiv"
                         ? "Protokollarchiv"
-                        : "Datenschutz & Sicherheit"}
+                        : tab === "wissen"
+                          ? "Wissensbestand"
+                          : tab === "agent"
+                            ? "KI-Agent"
+                            : "Datenschutz & Sicherheit"}
               </h1>
             </div>
           </div>
