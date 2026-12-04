@@ -43,3 +43,13 @@ test("Text und Binärdateien werden unterschieden", () => {
   assert.equal(m.textEncoding(new Uint8Array([0x4d, 0x5a, 0x90, 0x00, 0x03])), null);
   assert.equal(m.textEncoding(new Uint8Array([0x1f, 0x8b, 0x08, 0x08, 0x01, 0x02])), null);
 });
+
+test("Word-Ersatzweg liest Absätze und Überschriften", async () => {
+  const md = m.docxToMarkdown("BV", await parts("./fixtures/beispiel.docx", m.docxNeededParts));
+  assert.match(md, /^# BV\n\n## Betriebsvereinbarung\n\nParagraf 1 Geltungsbereich\n$/);
+});
+
+test("Geschützte bzw. alte Office-Dateien werden erkannt", () => {
+  assert.equal(m.isOleContainer(new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0])), true);
+  assert.equal(m.isOleContainer(new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0, 0, 0, 0])), false);
+});
