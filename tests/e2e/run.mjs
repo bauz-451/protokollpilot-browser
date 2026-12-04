@@ -81,6 +81,20 @@ await step("Neue Sitzung, Dialogbeitrag und Zwischenspeichern", async () => {
   await box.fill("");
 });
 
+await step("Prüfliste nach § 34 BetrVG im Sitzungsassistenten", async () => {
+  const open = page.getByRole("button", { name: "‹ Assistent öffnen" });
+  if (await open.count()) await open.click();
+  await page.getByText("0 von 4 Punkten erledigt").waitFor();
+  await page.getByRole("button", { name: /Unterschrift Vorsitz/ }).click();
+  await page.locator("#formalities-data").waitFor();
+  await page.getByLabel("Niederschrift vom Vorsitz unterschrieben").check();
+  await page.getByLabel("Arbeitgeber oder Gewerkschaftsbeauftragte haben teilgenommen").check();
+  await page.getByLabel("Einwendungen gegen die Niederschrift").selectOption("keine");
+  await page.getByRole("button", { name: /Schließen und zu den Notizen/ }).click();
+  await page.getByText("2 von 5 Punkten erledigt").waitFor();
+  await page.getByRole("button", { name: /Abschrift Arbeitgeber\/Gewerkschaft/ }).waitFor();
+});
+
 await step("Anlage hochladen und über den Service Worker anzeigen", async () => {
   const png = await pngWithText("Anlage");
   const inputs = await page.locator('input[type="file"]').all();
