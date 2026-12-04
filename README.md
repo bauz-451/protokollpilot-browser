@@ -30,6 +30,14 @@ Im Reiter „Wissensbestand“ werden Unterlagen (PDF – eingescannte Seiten pe
 
 Die Regeldatei „00 Regeln für den KI-Agenten.md“ ist in der App bearbeitbar. Der Export erzeugt ein Zip mit der Ordnerstruktur eines Obsidian-Vaults (Regeldatei, Index, Ordner „Unterlagen“). Das Zip ist unverschlüsselt und gehört nur auf ein verschlüsseltes Laufwerk.
 
+## KI-Agent
+
+- Reiter „KI-Agent“: beantwortet Fragen nur aus Unterlagen, die im Wissensbestand für den Agenten freigegeben sind. Gesucht wird lokal (BM25 über Abschnitte); das Sprachmodell bekommt nur die gefundenen Abschnitte als nummerierte Quellen.
+- Jede Aussage wird als `[Quelle: Dokument, Abschnitt]` ausgegeben; Absätze ohne Beleg werden markiert. Findet sich nichts oder belegt das Modell nichts, meldet der Agent die Wissenslücke und fragt, ob recherchiert werden darf. Eine Internetsuche öffnet erst nach Freigabe und mit einem selbst bestätigten Suchbegriff einen neuen Tab (DuckDuckGo); die App selbst ruft nichts ab.
+- Sprachmodell: WebLLM (WebGPU) mit Qwen 3.5 (0.8B/2B/4B/9B). Die App erkennt die Grafikkarte und schlägt ein Modell vor.
+- Download nur über `modell.html`: Diese Seite darf als einzige Verbindungen zu Hugging Face und raw.githubusercontent.com aufbauen und legt das Modell im Browser-Cache ab. Die App lädt das Modell ausschließlich aus dem Cache und behält `connect-src 'self'`.
+- Ohne gestartetes Modell zeigt der Agent die passenden Fundstellen mit Quellenangabe. Verlauf verschlüsselt im Tresor (`agent:chat:<id>`), auch in der Sicherung enthalten.
+
 ## Entwicklung
 
 ```bash

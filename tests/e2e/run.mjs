@@ -215,6 +215,36 @@ await step("Wissensbestand: Unterlagen lokal einlesen, Regeln, Vault-Export", as
   assert.match(execFileSync("unzip", ["-p", zipPath, "ProtokollPilot-Wissen/00 Regeln für den KI-Agenten.md"]).toString(), /Testregel/);
 });
 
+await step("KI-Agent: Fundstellen mit Quelle, Wissenslücke, Internet nur nach Freigabe", async () => {
+  await page.getByRole("button", { name: /KI-Agent$/ }).first().click();
+  const model = page.getByLabel("Sprachmodell");
+  await model.getByText(/WebGPU|Erkannt:/).waitFor({ timeout: 20000 });
+  const frage = page.getByLabel("Deine Frage");
+  await frage.fill("Was gilt zur Arbeitszeit?");
+  await page.getByRole("button", { name: "Fragen", exact: true }).click();
+  await page.getByText("Es ist kein Sprachmodell gestartet.").waitFor({ timeout: 20000 });
+  await page.getByText("[Quelle: Mitbestimmung, Seite 2]").first().waitFor();
+  await frage.fill("Wie hoch ist die Pendlerpauschale?");
+  await page.getByRole("button", { name: "Fragen", exact: true }).click();
+  await page.getByText(/Der Wissensbestand enthält dazu keine Antwort\. Es fehlt: .*Darf ich dazu im Internet recherchieren\?/).waitFor();
+  // Ohne Freigabe wird nichts geöffnet; mit Freigabe nur der bestätigte Suchbegriff.
+  await page.evaluate(() => { window.__opened = []; window.open = (url) => { window.__opened.push(String(url)); return null; }; });
+  await page.getByRole("button", { name: "Ja, Internetrecherche freigeben" }).click();
+  await page.getByRole("button", { name: "Nein, nicht suchen" }).click();
+  assert.deepEqual(await page.evaluate(() => window.__opened), []);
+  await page.getByRole("button", { name: "Ja, Internetrecherche freigeben" }).click();
+  await page.getByLabel(/Suchbegriff/).fill("Pendlerpauschale 2026");
+  await page.getByRole("button", { name: "Suche in neuem Tab öffnen" }).click();
+  await page.getByText(/Internetrecherche freigegeben am .* „Pendlerpauschale 2026“/).waitFor();
+  assert.deepEqual(await page.evaluate(() => window.__opened), ["https://duckduckgo.com/?q=Pendlerpauschale%202026"]);
+  const plain = await page.evaluate(async () => {
+    const db = await new Promise((res) => { const r = indexedDB.open("protokollpilot-browser"); r.onsuccess = () => res(r.result); });
+    const all = await new Promise((res) => { const q = db.transaction("blobs").objectStore("blobs").getAll(); q.onsuccess = () => res(q.result); });
+    return all.some((v) => new TextDecoder("latin1").decode(v).includes("Pendlerpauschale"));
+  });
+  assert.equal(plain, false, "Agent-Verlauf im Klartext gespeichert");
+});
+
 await step("Zweiter Tab wird abgewiesen", async () => {
   const other = await ctx.newPage();
   watch(other);

@@ -12,6 +12,7 @@ import { ProtocolWriter, berlinDate } from "./protocol-writer";
 import { useFolderBackup } from "./folder-backup";
 import { VaultPanel, lockNow } from "../src/VaultGate";
 import { KnowledgeBase } from "../src/KnowledgeBase";
+import { Agent } from "../src/Agent";
 import { gcm } from "@noble/ciphers/aes.js";
 import { pbkdf2 } from "@noble/hashes/pbkdf2.js";
 import { sha256 } from "@noble/hashes/sha2.js";
@@ -349,7 +350,7 @@ export default function Home() {
   const [sessionReady, setSessionReady] = useState(false);
   const [active, setActive] = useState(0);
   const [tab, setTab] = useState<
-    "sitzung" | "daten" | "protokoll" | "archiv" | "wissen" | "schutz"
+    "sitzung" | "daten" | "protokoll" | "archiv" | "wissen" | "agent" | "schutz"
   >("sitzung");
   const [menuOpen, setMenuOpen] = useState(true);
   const [agendaOpen, setAgendaOpen] = useState(true);
@@ -1951,6 +1952,20 @@ export default function Home() {
                 </small>
               </span>
             </button>
+            <button
+              type="button"
+              className="homeChoice"
+              disabled={startingNewSession}
+              onClick={() => { setTab("agent"); setAppMode("workspace"); }}
+            >
+              <span className="homeChoiceNumber" aria-hidden="true">04</span>
+              <span>
+                <strong>KI-Agent</strong>
+                <small>
+                  Fragen an den Wissensbestand stellen – mit Quellenangabe, nur auf diesem Gerät.
+                </small>
+              </span>
+            </button>
           </div>
         </section>
       </main>
@@ -2112,6 +2127,13 @@ export default function Home() {
             >
               <span className="navIcon">▥</span>
               <span>Wissensbestand</span>
+            </button>
+            <button
+              className={tab === "agent" ? "active" : ""}
+              onClick={() => setTab("agent")}
+            >
+              <span className="navIcon">✦</span>
+              <span>KI-Agent</span>
             </button>
             <button
               className={tab === "schutz" ? "active" : ""}
@@ -3136,6 +3158,7 @@ export default function Home() {
           </div>
         )}
         {tab === "wissen" && <KnowledgeBase />}
+        {tab === "agent" && <Agent />}
         {tab === "schutz" && (
           <div className="securityPage">
             <VaultPanel />

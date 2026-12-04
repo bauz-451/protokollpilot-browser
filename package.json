@@ -18,6 +18,7 @@
     "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
+    "@mlc-ai/web-llm": "^0.2.89",
     "@noble/ciphers": "^2.3.0",
     "@noble/hashes": "^2.3.0",
     "@tesseract.js-data/deu": "^1.0.0",
