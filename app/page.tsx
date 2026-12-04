@@ -697,7 +697,7 @@ export default function Home() {
     setNotice("Protokoll wird gespeichert …");
     try {
       await persist(value, options);
-      setNotice("In der geschützten Datenbank gespeichert");
+      setNotice("Verschlüsselt gespeichert");
       void loadArchives();
       return true;
     } catch (error) {
@@ -819,7 +819,7 @@ export default function Home() {
     if (
       sessionReady &&
       !window.confirm(
-        "Die aktuelle Sitzung wird zuerst in der Datenbank gespeichert. Anschließend wird eine neue, leere Sitzung geöffnet. Möchtest du fortfahren?",
+        "Die aktuelle Sitzung wird zuerst gespeichert. Anschließend wird eine neue, leere Sitzung geöffnet. Möchtest du fortfahren?",
       )
     )
       return;
@@ -1971,7 +1971,7 @@ export default function Home() {
       <main className="lockShell">
         <section className="lockCard">
           <div className="brandMark">PP</div>
-          <p className="eyebrow">PROTOKOLLPILOT · BETRIEBSRAT</p>
+          <p className="eyebrow">ProtokollPilot · Betriebsrat</p>
           <h1>Zugang wird vorbereitet …</h1>
           <p className="muted">Die sichere Anmeldung wird geladen.</p>
         </section>
@@ -1992,7 +1992,7 @@ export default function Home() {
             </div>
           </div>
           <div className="homeIntro">
-            <p className="eyebrow">SITZUNGSPROTOKOLLE</p>
+            <p className="eyebrow">Sitzungsprotokolle</p>
             <h1 id="home-title">Sitzung auswählen</h1>
             <p className="homeLead">Starte eine neue Sitzung oder öffne ein bereits gespeichertes Protokoll aus dem Archiv.</p>
           </div>
@@ -2068,7 +2068,7 @@ export default function Home() {
       <main className="lockShell">
         <section className="lockCard reauthCard">
           <div className="brandMark">PP</div>
-          <p className="eyebrow">GESCHÜTZTER ZUGANG</p>
+          <p className="eyebrow">Geschützter Zugang</p>
           <h1>Erneute Anmeldung erforderlich</h1>
           <p className="muted">
             Zum Schutz der vertraulichen Betriebsratsdaten musst du dich bei
@@ -2097,7 +2097,7 @@ export default function Home() {
       <main className="lockShell">
         <section className="lockCard">
           <div className="brandMark">PP</div>
-          <p className="eyebrow">PROTOKOLLPILOT · BETRIEBSRAT</p>
+          <p className="eyebrow">ProtokollPilot · Betriebsrat</p>
           <h1>Konto wird geprüft …</h1>
           <p className="muted">
             Die geschützte Arbeitsumgebung wird vorbereitet.
@@ -2114,6 +2114,7 @@ export default function Home() {
       label: "Beschlussfähigkeit bestätigt",
       hint: quorum.text,
       done: hasQuorum,
+      problem: quorum.state === "fehlt",
       target: "attendance-data",
     },
     {
@@ -2283,7 +2284,7 @@ export default function Home() {
               <p className="eyebrow">
                 {sessionReady
                   ? `${session.status} · ${session.date.split("-").reverse().join(".")}`
-                  : "PERSÖNLICHE DATENBANK"}
+                  : "Persönlicher Arbeitsbereich"}
               </p>
               <h1>
                 {tab === "sitzung"
@@ -2322,14 +2323,6 @@ export default function Home() {
                         : "Automatische Sicherung aktiv"}
               </span>
             )}
-            <button
-              type="button"
-              className="secondary newSessionButton"
-              disabled={startingNewSession}
-              onClick={startNewSession}
-            >
-              {startingNewSession ? "Wird vorbereitet …" : "＋ Neue Sitzung"}
-            </button>
             {tab !== "sitzung" && (
               <button
                 className="secondary"
@@ -2341,68 +2334,65 @@ export default function Home() {
               </button>
             )}
             {tab === "sitzung" && (
-              <>
-                <button
-                  className="secondary"
-                  onClick={() => setAgendaOpen((open) => !open)}
-                >
-                  {agendaOpen
-                    ? "× Tagesordnung schließen"
-                    : "☰ Tagesordnung öffnen"}
-                </button>
-                <label className="upload">
-                  ↑ Tagesordnung hochladen
-                  <input
-                    type="file"
-                    accept=".pdf,.docx,.txt,.md"
-                    onChange={(e) =>
-                      e.target.files?.[0] && importAgenda(e.target.files[0])
-                    }
-                  />
-                </label>
-                <button
-                  className="secondary"
-                  onClick={() => saveProtocol(session)}
-                >
-                  Zwischenspeichern
-                </button>
-                <button
-                  className="primary"
-                  disabled={completingSession}
-                  onClick={completeSession}
-                >
-                  {completingSession
-                    ? "Sitzung wird abgeschlossen …"
-                    : "Sitzung abschließen"}
-                </button>
-              </>
+              <button
+                className="secondary"
+                aria-expanded={agendaOpen}
+                onClick={() => setAgendaOpen((open) => !open)}
+              >
+                {agendaOpen ? "Tagesordnung ausblenden" : "Tagesordnung einblenden"}
+              </button>
+            )}
+            {tab !== "sitzung" && (
+              <button
+                type="button"
+                className="secondary newSessionButton"
+                disabled={startingNewSession}
+                onClick={startNewSession}
+              >
+                {startingNewSession ? "Wird vorbereitet …" : "Neue Sitzung"}
+              </button>
+            )}
+            {tab === "sitzung" && (
+              <details className="moreMenu">
+                <summary className="secondary">Weitere</summary>
+                <div className="moreMenuList" onClick={(event) => { const menu = event.currentTarget.closest("details"); if (menu && (event.target as HTMLElement).closest("button")) menu.open = false; }}>
+                  <button
+                    type="button"
+                    className="newSessionButton"
+                    disabled={startingNewSession}
+                    onClick={startNewSession}
+                  >
+                    {startingNewSession ? "Wird vorbereitet …" : "Neue Sitzung"}
+                  </button>
+                  <label className="upload">
+                    Tagesordnung hochladen
+                    <input
+                      type="file"
+                      accept=".pdf,.docx,.txt,.md"
+                      onChange={(e) =>
+                        e.target.files?.[0] && importAgenda(e.target.files[0])
+                      }
+                    />
+                  </label>
+                  <button type="button" onClick={() => saveProtocol(session)}>
+                    Zwischenspeichern
+                  </button>
+                </div>
+              </details>
+            )}
+            {tab === "sitzung" && (
+              <button
+                className="primary"
+                disabled={completingSession}
+                onClick={completeSession}
+              >
+                {completingSession
+                  ? "Sitzung wird abgeschlossen …"
+                  : "Sitzung abschließen"}
+              </button>
             )}
           </div>
         </header>
-        {tab === "sitzung" && (
-          <div className="meetingStepper" aria-label="Arbeitsphasen des TOP">
-            {[
-              ["description-step", "1", "Beschreibung"],
-              ["discussion-step", "2", "Diskussion"],
-              ["decision-step", "3", "Beschluss"],
-              ["vote-step", "4", "Abstimmung"],
-            ].map(([target, number, label]) => (
-              <button
-                type="button"
-                key={target}
-                className={target === "discussion-step" ? "active" : ""}
-                onClick={() =>
-                  target === "vote-step"
-                    ? setShowVote(true)
-                    : focusMeetingSection(target)
-                }
-              >
-                <span>{number}</span>
-                {label}
-              </button>
-            ))}
-          </div>
-        )}
         {(tab === "sitzung" || tab === "daten") && (
           <div
             className={
@@ -2460,16 +2450,10 @@ export default function Home() {
                   <div className="topHeader">
                     <span>TOP {current.number}</span>
                     <input
+                      aria-label="Titel des Tagesordnungspunkts"
                       value={current.title}
                       onChange={(e) => updateTop({ title: e.target.value })}
                     />
-                    <button
-                      className="iconDanger"
-                      onClick={() => removeTop(active)}
-                      title="TOP entfernen"
-                    >
-                      ×
-                    </button>
                   </div>
                   <div className="topDescription" id="description-step">
                     <button
@@ -2477,7 +2461,7 @@ export default function Home() {
                       className="descriptionToggle"
                       onClick={() => setDescriptionOpen((open) => !open)}
                     >
-                      <span>▧ Beschreibung aus der Tagesordnung</span>
+                      <span>Beschreibung aus der Tagesordnung</span>
                       <strong>{descriptionOpen ? "⌃" : "⌄"}</strong>
                     </button>
                     {descriptionOpen && (
@@ -2493,8 +2477,7 @@ export default function Home() {
                   <div id="discussion-step">
                     <div className="unifiedNotesHeader">
                       <div>
-                        <p className="eyebrow">LIVE-DOKUMENTATION</p>
-                        <h3>Notizen und Dialoge gemeinsam erfassen</h3>
+                        <h3>Notizen und Wortbeiträge</h3>
                       </div>
                       <div className="unifiedNotesActions">
                         <span>
@@ -2507,25 +2490,10 @@ export default function Home() {
                           aria-controls="dialogue-capture-panel"
                           onClick={toggleDialoguePanel}
                         >
-                          {dialoguePanelOpen ? "× Schließen" : "＋ Öffnen"}
+                          {dialoguePanelOpen ? "Schnellen Dialog ausblenden" : "Schnellen Dialog einblenden"}
                         </button>
                       </div>
                     </div>
-                    {dialoguePanelOpen && (
-                      <div id="dialogue-capture-panel">
-                        <DialogueCapture
-                          itemId={current.id}
-                          people={session.dialoguePersons}
-                          entries={current.dialogue || []}
-                          topic={current.dialogueTopic || ""}
-                          onTopicChange={(dialogueTopic) => updateTop({ dialogueTopic })}
-                          onPeopleChange={(dialoguePersons) =>
-                            update({ dialoguePersons })
-                          }
-                          onChange={(dialogue) => updateTop({ dialogue })}
-                        />
-                      </div>
-                    )}
                     <RichTextNotesEditor
                       itemId={current.id}
                       value={current.notes}
@@ -2561,11 +2529,64 @@ export default function Home() {
                         );
                       }}
                     />
+                    {dialoguePanelOpen && (
+                      <div id="dialogue-capture-panel">
+                        <DialogueCapture
+                          itemId={current.id}
+                          people={session.dialoguePersons}
+                          entries={current.dialogue || []}
+                          topic={current.dialogueTopic || ""}
+                          onTopicChange={(dialogueTopic) => updateTop({ dialogueTopic })}
+                          onPeopleChange={(dialoguePersons) =>
+                            update({ dialoguePersons })
+                          }
+                          onChange={(dialogue) => updateTop({ dialogue })}
+                        />
+                      </div>
+                    )}
                   </div>
+                  <label className="fieldLabel" id="decision-step">
+                    Beschlusswortlaut
+                    <textarea
+                      value={current.decision}
+                      onChange={(e) => updateTop({ decision: e.target.value })}
+                      placeholder="Exakten Wortlaut des Beschlusses eintragen …"
+                    />
+                  </label>
+                  <div className="topActions" id="vote-step">
+                    <button type="button" className="secondary" onClick={() => setShowVote(true)}>
+                      Abstimmung erfassen
+                    </button>
+                    <button type="button" className="secondary" onClick={appendTaskTemplate}>
+                      Aufgabe
+                    </button>
+                    <button
+                      type="button"
+                      className="linkButton"
+                      onClick={() => {
+                        setShowHandwriting(true);
+                        setOcrStatus("Foto auswählen");
+                      }}
+                    >
+                      Papiernotizen einlesen
+                    </button>
+                    <span className="topActionsSpacer" />
+                    <button
+                      type="button"
+                      className="linkButton dangerLink"
+                      onClick={() => removeTop(active)}
+                    >
+                      TOP entfernen
+                    </button>
+                  </div>
+                  <p className="editorCount">
+                    {noteTextLength(current.notes) +
+                      dialogueTextLength(current.dialogue)}{" "}
+                    Zeichen in diesem TOP
+                  </p>
                   <section className="attachmentPanel" id="attachments-step">
                     <div className="attachmentHead">
                       <div>
-                        <p className="eyebrow">GESAMTE SITZUNG</p>
                         <h3>Sitzungsanlagen</h3>
                         <small>
                           Diese Unterlagen gelten für das gesamte Protokoll und
@@ -2656,61 +2677,6 @@ export default function Home() {
                       </div>
                     )}
                   </section>
-                  <label className="fieldLabel" id="decision-step">
-                    Beschlusswortlaut
-                    <textarea
-                      value={current.decision}
-                      onChange={(e) => updateTop({ decision: e.target.value })}
-                      placeholder="Exakten Wortlaut des Beschlusses eintragen …"
-                    />
-                  </label>
-                  <div className="editorFooter">
-                    <div className="editorButtons">
-                      <button
-                        className="secondary"
-                        onClick={() => setShowVote(true)}
-                      >
-                        ＋ Abstimmung erfassen
-                      </button>
-                      <button
-                        className="secondary scanButton"
-                        onClick={() => {
-                          setShowHandwriting(true);
-                          setOcrStatus("Foto auswählen");
-                        }}
-                      >
-                        ▧ Papiernotizen / PDF einlesen
-                      </button>
-                    </div>
-                    <span>
-                      {noteTextLength(current.notes) +
-                        dialogueTextLength(current.dialogue)}{" "}
-                      Zeichen · in der Datenbank speicherbar
-                    </span>
-                  </div>
-                  <div className="quickActions" id="vote-step">
-                    <button
-                      type="button"
-                      onClick={() => focusMeetingSection("decision-step")}
-                    >
-                      <span>＋</span> Beschluss
-                    </button>
-                    <button type="button" onClick={() => setShowVote(true)}>
-                      <span>＋</span> Abstimmung
-                    </button>
-                    <button type="button" onClick={appendTaskTemplate}>
-                      <span>＋</span> Aufgabe
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowHandwriting(true);
-                        setOcrStatus("Foto auswählen");
-                      }}
-                    >
-                      ▧ Papiernotizen einlesen
-                    </button>
-                  </div>
                   <section className="extraNotesPanel">
                     <button
                       type="button"
@@ -2720,7 +2686,7 @@ export default function Home() {
                       onClick={() => setExtraNotesOpen((open) => !open)}
                     >
                       <span>
-                        <small>GESAMTE SITZUNG · AUSSERHALB DER TOPS</small>
+                        <small>Gesamte Sitzung, außerhalb der TOPs</small>
                         <strong>Gespräche außerhalb der Tagesordnung</strong>
                       </span>
                       <span className="extraNotesToggleMeta">
@@ -2754,8 +2720,7 @@ export default function Home() {
                   <aside className="assistantPanel">
                     <div className="assistantHead">
                       <div>
-                        <p className="eyebrow">LOKALE PRÜFUNG</p>
-                        <h2>Sitzungsassistent</h2>
+                                                <h2>Sitzungsassistent</h2>
                       </div>
                       <button
                         type="button"
@@ -2784,7 +2749,7 @@ export default function Home() {
                         <button
                           type="button"
                           key={check.label}
-                          className={check.done ? "done" : "warning"}
+                          className={check.done ? "done" : "problem" in check && check.problem ? "warning" : "open"}
                           onClick={() => {
                             if (
                               check.target === "attendance-data" ||
@@ -2796,12 +2761,12 @@ export default function Home() {
                             else focusMeetingSection(check.target);
                           }}
                         >
-                          <span>{check.done ? "✓" : "!"}</span>
+                          <span aria-hidden="true">{check.done ? "✓" : "problem" in check && check.problem ? "!" : ""}</span>
                           <div>
                             <b>{check.label}</b>
                             <small>{check.hint}</small>
                           </div>
-                          <strong>›</strong>
+                          <strong aria-hidden="true">›</strong>
                         </button>
                       ))}
                     </div>
@@ -2816,10 +2781,10 @@ export default function Home() {
                         <button
                           type="button"
                           key={check.key}
-                          className={check.done ? "done" : "warning"}
+                          className={check.done ? "done" : "open"}
                           onClick={openFormalities}
                         >
-                          <span>{check.done ? "✓" : "!"}</span>
+                          <span aria-hidden="true">{check.done ? "✓" : ""}</span>
                           <div>
                             <b>{check.label}</b>
                             <small>{check.hint}</small>
@@ -2859,7 +2824,7 @@ export default function Home() {
               <aside className="detailsPanel standaloneDetails">
                 <div className="sessionDataTitle">
                   <div>
-                    <p className="eyebrow">SITZUNG VORBEREITEN</p>
+                    <p className="eyebrow">Sitzung vorbereiten</p>
                     <h2>Sitzungsdaten</h2>
                   </div>
                   <button
@@ -3207,7 +3172,7 @@ export default function Home() {
                   className="secondary"
                   onClick={() => saveProtocol(session)}
                 >
-                  In Datenbank speichern
+                  Speichern
                 </button>
                 <button
                   className="secondary"
@@ -3248,7 +3213,7 @@ export default function Home() {
           <div className="archivePage">
             <div className="archiveIntro">
               <div>
-                <p className="eyebrow">PERSÖNLICHE DATENBANK</p>
+                <p className="eyebrow">Persönliches Archiv</p>
                 <h2>Alle Sitzungen auf einen Blick</h2>
                 <p>
                   Gespeicherte Entwürfe und abgeschlossene Protokolle liegen
@@ -3395,7 +3360,7 @@ export default function Home() {
             <div className="securityHero">
               <div className="shield">◇</div>
               <div>
-                <p className="eyebrow">PRIVACY BY DESIGN</p>
+                <p className="eyebrow">Datenschutz von Anfang an</p>
                 <h2>Verschlüsselt und nur in diesem Browser gespeichert.</h2>
                 <p>
                   Protokolle, Versionen und Anlagen liegen AES-256-verschlüsselt
@@ -3457,7 +3422,7 @@ export default function Home() {
           >
             <div className="modalHead">
               <div>
-                <p className="eyebrow">DATENSPARSAMKEIT</p>
+                <p className="eyebrow">Datensparsamkeit</p>
                 <h2>Namen pseudonymisieren</h2>
               </div>
               <button onClick={() => setPseudoDialog(null)}>×</button>
@@ -3607,7 +3572,7 @@ export default function Home() {
           >
             <div className="modalHead">
               <div>
-                <p className="eyebrow">§ 34 ABS. 2 BETRVG</p>
+                <p className="eyebrow">§ 34 Abs. 2 BetrVG</p>
                 <h2>Auszug aus der Niederschrift</h2>
               </div>
               <button onClick={() => setExtractDialog(null)}>×</button>
@@ -3718,7 +3683,7 @@ export default function Home() {
           <section className="modal handwritingModal">
             <div className="modalHead">
               <div>
-                <p className="eyebrow">LOKALE HANDSCHRIFTERKENNUNG</p>
+                <p className="eyebrow">Lokale Handschrifterkennung</p>
                 <h2>Papiernotizen übernehmen</h2>
               </div>
               <button onClick={() => setShowHandwriting(false)}>×</button>
@@ -4450,7 +4415,7 @@ function Registration({
       <section className="registerCard">
         <div className="registerIntro">
           <div className="brandMark">PP</div>
-          <p className="eyebrow">ERSTE ANMELDUNG</p>
+          <p className="eyebrow">Erste Anmeldung</p>
           <h1>
             Willkommen bei
             <br />
@@ -4557,7 +4522,7 @@ function VoteModal({
       <section className="modal">
         <div className="modalHead">
           <div>
-            <p className="eyebrow">BESCHLUSSFASSUNG</p>
+            <p className="eyebrow">Beschlussfassung</p>
             <h2>Abstimmung erfassen</h2>
           </div>
           <button onClick={onClose}>×</button>
@@ -4613,9 +4578,13 @@ function VoteModal({
             Abgegebene Stimmen: <b>{total}</b> · Nicht anwesend:{" "}
             <b>{v.notPresent}</b>
           </span>
-          <strong className={v.yes > v.no ? "accepted" : "rejected"}>
-            {v.yes > v.no ? "Voraussichtlich angenommen" : "Nicht angenommen"}
-          </strong>
+          {total === 0 ? (
+            <strong className="pendingResult">Stimmen eintragen</strong>
+          ) : (
+            <strong className={v.yes > v.no ? "accepted" : "rejected"}>
+              {v.yes > v.no ? "Voraussichtlich angenommen" : "Nicht angenommen"}
+            </strong>
+          )}
         </div>
         <p className={`quorumStatus quorum-${voteCheck.state}`} role="status">
           <b>§ 33 Abs. 2 BetrVG</b>

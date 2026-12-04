@@ -108,3 +108,286 @@ header {
   background: var(--ok-bg);
   color: var(--ok);
 }
+
+/* ---------- Vorschlag 1 „Aufgeräumter Arbeitsplatz“ ---------- */
+
+/* Ein Fokusrahmen für alles, auch wo bisher outline:none galt */
+:focus-visible {
+  outline: 2px solid var(--green) !important;
+  outline-offset: 2px;
+}
+
+/* Beschriftungen in normaler Schreibweise statt kleiner Versalzeilen */
+.eyebrow,
+.panelTitle,
+.contentLabel {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* Seitenleiste: Platz für 12-px-Beschriftung, Schließen-Knopf ohne Überlappung */
+.appShell {
+  grid-template-columns: 108px minmax(0, 1fr);
+}
+.appShell.menuClosed {
+  grid-template-columns: minmax(0, 1fr);
+}
+.sidebar .logo {
+  position: relative;
+}
+.sidebar .logo > span {
+  border: 0;
+}
+.sidebarClose {
+  top: -10px;
+  right: -6px;
+  width: 24px;
+  height: 24px;
+  border: 1px solid #d9dee6;
+  border-radius: 50%;
+  background: #fff;
+  color: #3c4d66;
+}
+
+/* Kopfzeile einzeilig */
+.workspace > header {
+  height: auto;
+  min-height: 64px;
+  padding: 10px 24px;
+}
+.workspace > header h1 {
+  font-size: 20px;
+  margin: 0;
+  letter-spacing: 0;
+}
+.workspace > header .eyebrow {
+  font-size: 12px;
+  margin: 0;
+}
+.headerActions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.headerActions .primary,
+.headerActions .secondary,
+.moreMenu > summary {
+  padding: 7px 12px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.autosaveStatus {
+  min-height: 0;
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  font-weight: 500;
+}
+
+/* Menü „Weitere“ */
+.moreMenu {
+  position: relative;
+}
+.moreMenu > summary {
+  list-style: none;
+  cursor: pointer;
+  border: 1px solid #cfd3d8;
+  border-radius: 3px;
+  background: #fff;
+  color: #26303c;
+  font-weight: 600;
+}
+.moreMenu > summary::-webkit-details-marker {
+  display: none;
+}
+.moreMenu > summary::after {
+  content: " ▾";
+  font-size: 11px;
+}
+.moreMenuList {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 20;
+  display: grid;
+  min-width: 220px;
+  padding: 4px;
+  border: 1px solid #d9dee6;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 4px 14px #13294b1f;
+}
+.moreMenuList > button,
+.moreMenuList > label {
+  display: block;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.moreMenuList > button:hover,
+.moreMenuList > label:hover {
+  background: #f1f4f9;
+}
+.moreMenuList input[type="file"] {
+  display: none;
+}
+
+/* Editor: eine Aktionszeile je TOP */
+.topActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.topActions .secondary {
+  padding: 7px 12px;
+  font-size: 13px;
+}
+.topActionsSpacer {
+  flex: 1;
+}
+.topActions .linkButton {
+  padding: 7px 6px;
+  color: var(--green);
+  font-size: 13px;
+  text-decoration: none;
+}
+.topActions .linkButton:hover {
+  text-decoration: underline;
+}
+.topActions .dangerLink {
+  color: #8a3f38;
+}
+.editorCount {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.topHeader {
+  grid-template-columns: auto 1fr;
+}
+.topHeader input {
+  border-bottom: 1px dashed transparent;
+}
+.topHeader input:hover {
+  border-bottom-color: #b8c2d0;
+}
+.topHeader > span {
+  background: transparent;
+  color: var(--green);
+  padding: 0;
+  font-size: 14px;
+}
+.unifiedNotesHeader h3 {
+  font-size: 15px;
+}
+
+/* Sitzungsassistent: offen neutral, Problem gelb, erledigt grün */
+.assistantChecks button.open {
+  border-color: #d9dee6;
+  background: #fff;
+}
+.assistantChecks button.open > span {
+  background: #fff;
+  border: 1.5px solid #9aa4b2;
+  width: 18px;
+  height: 18px;
+  margin-left: 4px;
+}
+.assistantChecks button b {
+  font-size: 13px;
+  font-weight: 600;
+}
+.assistantChecks button small,
+.top small {
+  color: #5c6675;
+  font-size: 12px;
+}
+
+/* Abstimmung: neutrale Zahlenfelder, Farbe nur im Ergebnis */
+.voteGrid .yes,
+.voteGrid .no,
+.voteGrid .abstain,
+.voteGrid .notPresent {
+  background: #fff;
+  color: var(--ink);
+  border: 1px solid #d9dee6;
+}
+.pendingResult {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+/* Lesbare Hinweise */
+.micro,
+.editorFooter span,
+.attachmentEmpty,
+.dialogueEmpty,
+.dialogueFormActions small,
+.paper .documentFooter,
+.homeChoiceNumber,
+.top > span {
+  color: #5c6675;
+}
+.assistantChecks button.warning > span {
+  background: #a86a10;
+}
+
+/* Wissensbestand, KI-Agent, Datenschutz: gleiche Seitenvorlage */
+.securityPage {
+  font-size: 14px;
+}
+.securityPage > h2:first-child {
+  display: none;
+}
+.knowledgeBox h3,
+.backupPanel h3 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.securityPage .muted,
+.knowledgeBox p {
+  color: #4c5563;
+}
+.securityHero {
+  background: #fff;
+  color: var(--ink);
+  border: 1px solid #d9dee6;
+}
+.securityHero p:last-child {
+  color: #4c5563;
+}
+.shield {
+  color: var(--green);
+}
+.registerIntro {
+  background: #13294b;
+}
+.registerIntro .eyebrow {
+  color: #c9d6ea;
+}
+.registerShell {
+  background: #eef1f5;
+}
+.registerCard {
+  border: 1px solid #d9dee6;
+  box-shadow: 0 1px 3px #13294b14;
+}
+.modal {
+  box-shadow: 0 8px 30px #13294b33;
+}
+.accountInfo b {
+  text-transform: none;
+  letter-spacing: 0;
+}

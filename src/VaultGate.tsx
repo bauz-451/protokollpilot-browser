@@ -77,7 +77,7 @@ export function VaultGate({ children }: { children: ReactNode }) {
     <main className="lockShell">
       <section className="lockCard">
         <div className="brandMark">PP</div>
-        <p className="eyebrow">PROTOKOLLPILOT · BETRIEBSRAT</p>
+        <p className="eyebrow">ProtokollPilot · Betriebsrat</p>
         {state === "loading" && <><h1>Tresor wird geprüft …</h1><p className="muted">Die App startet vollständig in diesem Browser.</p></>}
         {state === "unsupported" && <>
           <h1>Dieser Browser wird nicht unterstützt</h1>
@@ -199,7 +199,7 @@ export function VaultPanel() {
       </div>
       <div className="backupActions">
         <button className="primary" onClick={download} disabled={busy}>{busy ? "Wird erstellt …" : "Sicherung herunterladen"}</button>
-        <button onClick={() => void lockNow()}>Jetzt sperren</button>
+        <button className="secondary" onClick={() => void lockNow()}>Jetzt sperren</button>
       </div>
     </div>
   );
