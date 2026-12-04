@@ -184,6 +184,27 @@ await step("Auszug nach § 34 Abs. 2 enthält nur ausgewählte TOPs", async () =
   assert.ok(top1Discussion.includes(MARKER), "Diskussion fehlt");
 });
 
+await step("Beschlussregister zeigt Beschlüsse mit Umsetzung und Frist", async () => {
+  await page.getByRole("button", { name: /^.?\s*Sitzung$/ }).first().click();
+  await page.getByPlaceholder("Exakten Wortlaut des Beschlusses eintragen …").fill("Der Betriebsrat beschließt das Testvorhaben.");
+  await page.getByRole("button", { name: "Zwischenspeichern" }).click();
+  await page.waitForTimeout(800);
+  await page.getByRole("button", { name: /Beschlüsse$/ }).click();
+  const item = page.getByRole("article", { name: /Beschluss TOP 1 vom/ });
+  await item.getByText("Der Betriebsrat beschließt das Testvorhaben.").waitFor({ timeout: 10000 });
+  await item.getByLabel("Umsetzung").selectOption("in Arbeit");
+  await item.getByLabel("Frist").fill("2020-01-01");
+  await item.getByText("Frist überschritten").waitFor();
+  await page.waitForTimeout(300);
+  await page.getByRole("button", { name: /Archiv$/ }).click();
+  await page.getByRole("button", { name: /Beschlüsse$/ }).click();
+  const again = page.getByRole("article", { name: /Beschluss TOP 1 vom/ });
+  await again.getByText("Frist überschritten").waitFor({ timeout: 10000 });
+  assert.equal(await again.getByLabel("Umsetzung").inputValue(), "in Arbeit");
+  await page.getByLabel("Status").selectOption("erledigt");
+  await page.getByText("Keine Beschlüsse für diese Auswahl.").waitFor();
+});
+
 await step("Ordnersicherung ist verschlüsselt und lässt sich wieder öffnen", async () => {
   await page.evaluate(() => {
     window.__backupFiles = {};

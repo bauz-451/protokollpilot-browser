@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const profiles = sqliteTable("profiles", {
   email: text("email").primaryKey(),
@@ -44,4 +44,18 @@ export const protocolRecoveries = sqliteTable("protocol_recoveries", {
     table.protocolId,
     table.createdAt,
   ),
+]);
+
+/** Beschlussregister: Umsetzungsstand je Beschluss (TOP eines Protokolls). */
+export const decisionTracking = sqliteTable("decision_tracking", {
+  protocolId: text("protocol_id").notNull(),
+  itemId: text("item_id").notNull(),
+  ownerEmail: text("owner_email").notNull(),
+  status: text("status").notNull().default("offen"),
+  dueDate: text("due_date").notNull().default(""),
+  note: text("note").notNull().default(""),
+  updatedAt: text("updated_at").notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.protocolId, table.itemId] }),
+  index("idx_decision_tracking_owner").on(table.ownerEmail),
 ]);

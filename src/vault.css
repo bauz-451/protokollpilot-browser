@@ -34,3 +34,24 @@
 .agentForm label, .agentSearch label { display: grid; gap: 6px; font-weight: 600; }
 .agentForm textarea, .agentSearch input { width: 100%; padding: 10px; border: 1px solid #c9ced6; border-radius: 8px; font: inherit; }
 .agentDraftBadge { display: inline-block; margin: 0 0 6px; padding: 2px 8px; border-radius: 99px; background: #fff4dc; color: #7a591a; font-size: 11px; font-weight: 700; }
+.registerPage { max-width: 1050px; margin: 0 auto; padding: 24px 30px; display: grid; gap: 14px; }
+.registerSummary { display: flex; flex-wrap: wrap; gap: 10px; }
+.registerSummary span { padding: 8px 12px; border: 1px solid #d6dfda; border-radius: 10px; background: #fff; font-size: 13px; }
+.registerSummary b { margin-right: 4px; font-size: 16px; }
+.registerOverdue { border-color: #e0aaa4 !important; background: #fbefee !important; color: #843e38; }
+.registerFilters { display: flex; flex-wrap: wrap; gap: 12px; }
+.registerFilters label, .registerFields label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; font-weight: 800; color: #5c6964; }
+.registerFilters select, .registerFilters input, .registerFields select, .registerFields input { padding: 8px 9px; border: 1px solid #dfe5e1; border-radius: 8px; background: #fbfcfb; font: inherit; font-size: 13px; }
+.registerFilters input { min-width: 260px; }
+.registerList { display: grid; gap: 10px; }
+.registerItem { padding: 14px 16px; border: 1px solid #d6dfda; border-left: 4px solid #d99a29; border-radius: 12px; background: #fff; }
+.registerStatus-in-Arbeit { border-left-color: #4a7fb0; }
+.registerStatus-erledigt { border-left-color: #209464; }
+.registerItemOverdue { border-left-color: #b4473e; background: #fffafa; }
+.registerHead { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; }
+.registerHead span { color: #66736e; font-size: 12px; font-weight: 700; }
+.registerDecision { margin: 8px 0 4px; white-space: pre-wrap; font-size: 14px; line-height: 1.5; }
+.registerFields { display: grid; grid-template-columns: 160px 170px 1fr; gap: 10px; margin-top: 8px; }
+.registerOverdueText { margin: 6px 0 0; color: #843e38; font-size: 12px; font-weight: 700; }
+.registerEmpty { padding: 20px; border: 1px dashed #c9d4cf; border-radius: 12px; color: #66736e; text-align: center; }
+@media (max-width: 760px) { .registerHead, .registerFields { grid-template-columns: 1fr; } .registerFilters input { min-width: 0; } .registerPage { padding: 16px; } }

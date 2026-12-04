@@ -10,7 +10,7 @@ import { VaultLockedError, isUnlocked } from "./vault";
 
 /** Die übernommene API trennt Daten je Konto. Im Browser gibt es genau ein lokales Konto. */
 export const LOCAL_ACCOUNT = "lokales-konto@protokollpilot.invalid";
-const API_PATH = /\/api\/(profile|protocols|attachments)$/;
+const API_PATH = /\/api\/(profile|protocols|attachments|decisions)$/;
 
 let database: LocalD1 | null = null;
 

@@ -129,6 +129,7 @@ export async function protocolsApi(request: Request, env: Storage): Promise<Resp
       await env.DB.batch([
         env.DB.prepare("INSERT INTO protocol_deletions (id, owner_email) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET cleanup_pending = 1").bind(id, email),
         env.DB.prepare("DELETE FROM protocol_recoveries WHERE protocol_id = ? AND owner_email = ?").bind(id, email),
+        env.DB.prepare("DELETE FROM decision_tracking WHERE protocol_id = ? AND owner_email = ?").bind(id, email),
         env.DB.prepare("DELETE FROM protocols WHERE id = ? AND owner_email = ?").bind(id, email),
       ]);
       try { await cleanup(env, id, email); }
