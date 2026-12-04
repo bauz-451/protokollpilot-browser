@@ -9,7 +9,7 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
-import { ProtocolWriter, berlinDate } from "./protocol-writer";
+import { ProtocolWriter, berlinDate, berlinTime, substituteStatement } from "./protocol-writer";
 import { useFolderBackup } from "./folder-backup";
 import { VaultPanel, lockNow } from "../src/VaultGate";
 import { KnowledgeBase } from "../src/KnowledgeBase";
@@ -119,13 +119,13 @@ const freshSession = (): Session => ({
   committee: "Betriebsrat",
   company: "",
   date: berlinDate(),
-  start: "06:00",
+  start: berlinTime(),
   end: "",
   location: "Sitzungsraum",
   chair: "",
   recorder: "",
   isSpecialSession: false,
-  invitationSentOnTime: true,
+  invitationSentOnTime: false,
   formalities: emptyFormalities(),
   fixedMembers: 0,
   absentFixed: 0,
@@ -290,7 +290,7 @@ function normalizeSession(value: any): Session {
     ...base,
     ...value,
     isSpecialSession: Boolean(value?.isSpecialSession),
-    invitationSentOnTime: value?.invitationSentOnTime !== false,
+    invitationSentOnTime: value?.invitationSentOnTime === true,
     formalities: normalizeFormalities(value?.formalities),
     fixedMembers: Math.max(
       0,
@@ -1532,7 +1532,7 @@ export default function Home() {
     const reference = session.previousMinutesReference.trim()
       ? ` vom ${escapeHtml(session.previousMinutesReference.trim())}`
       : "";
-    const standardOpening = `<section class="protocolSection openingSection"><div class="sectionHeading"><span>Start</span><h2>Sitzungseröffnung</h2></div><div class="statementList"><p>Der Betriebsratsvorsitzende eröffnet die Sitzung um ${escapeHtml(session.start || "–")} Uhr.</p><p class="quorumStatement"><strong>${session.fixedMembers === 0 ? "Die Beschlussfähigkeit nach § 33 BetrVG kann noch nicht geprüft werden, da die Zahl der festen Gremiummitglieder nicht eingetragen ist." : hasQuorum ? "Es wird festgestellt, dass die Beschlussfähigkeit nach § 33 BetrVG gegeben ist." : "Es wird festgestellt, dass die Beschlussfähigkeit nach § 33 BetrVG nicht gegeben ist."}</strong></p><p>${session.invitationSentOnTime ? "Die Einladung mit Tagesordnung wurde den Mitgliedern rechtzeitig zugesandt." : "Die rechtzeitige Zusendung der Einladung mit Tagesordnung ist noch nicht bestätigt."}</p></div><div class="legalNotice"><div class="contentLabel">Anwesenheitsnachweis</div><p>Der Niederschrift ist gemäß § 34 Abs. 1 Satz 3 BetrVG eine Anwesenheitsliste beizufügen, in die sich jeder Teilnehmer eigenhändig einträgt. Mitglieder, die mittels Video- oder Telefonkonferenz teilnehmen, bestätigen ihre Teilnahme gemäß § 34 Abs. 1 Satz 4 BetrVG gegenüber dem Vorsitzenden in Textform; die Bestätigung wird der Niederschrift beigefügt.</p></div><div class="subSection"><h3>I. Erklärung gegenüber dem/den Ersatzmitglied(ern)</h3><p>Das beziehungsweise die Ersatzmitglied(er) wurde(n) über die Geheimhaltungspflicht gemäß § 79 BetrVG und die strafrechtlichen Folgen einer Verletzung von Geheimnissen gemäß § 120 BetrVG informiert.</p></div></section>`;
+    const standardOpening = `<section class="protocolSection openingSection"><div class="sectionHeading"><span>Start</span><h2>Sitzungseröffnung</h2></div><div class="statementList"><p>Der Betriebsratsvorsitzende eröffnet die Sitzung um ${escapeHtml(session.start || "–")} Uhr.</p><p class="quorumStatement"><strong>${session.fixedMembers === 0 ? "Die Beschlussfähigkeit nach § 33 BetrVG kann noch nicht geprüft werden, da die Zahl der festen Gremiummitglieder nicht eingetragen ist." : hasQuorum ? "Es wird festgestellt, dass die Beschlussfähigkeit nach § 33 BetrVG gegeben ist." : "Es wird festgestellt, dass die Beschlussfähigkeit nach § 33 BetrVG nicht gegeben ist."}</strong></p><p>${session.invitationSentOnTime ? "Die Einladung mit Tagesordnung wurde den Mitgliedern rechtzeitig zugesandt." : "Die rechtzeitige Zusendung der Einladung mit Tagesordnung ist noch nicht bestätigt."}</p></div><div class="legalNotice"><div class="contentLabel">Anwesenheitsnachweis</div><p>Der Niederschrift ist gemäß § 34 Abs. 1 Satz 3 BetrVG eine Anwesenheitsliste beizufügen, in die sich jeder Teilnehmer eigenhändig einträgt. Mitglieder, die mittels Video- oder Telefonkonferenz teilnehmen, bestätigen ihre Teilnahme gemäß § 34 Abs. 1 Satz 4 BetrVG gegenüber dem Vorsitzenden in Textform; die Bestätigung wird der Niederschrift beigefügt.</p></div><div class="subSection"><h3>I. Erklärung gegenüber dem/den Ersatzmitglied(ern)</h3><p>${escapeHtml(substituteStatement(session.substituteMembers))}</p></div></section>`;
     const minutesApproval = `<section class="protocolSection approvalSection"><div class="sectionHeading"><span>II</span><h2>Besprechung und Genehmigung der Protokolle der letzten Sitzungen</h2></div><div class="voteStats approvalVotes"><div class="voteStat voteYes"><strong>${minutesVote.yes}</strong><span>Ja</span></div><div class="voteStat voteNo"><strong>${minutesVote.no}</strong><span>Nein</span></div><div class="voteStat voteAbsent"><strong>${minutesVote.notPresent}</strong><span>Nicht anwesend</span></div></div>${minutesAccepted ? `<p class="voteOutcome voteAccepted">Somit werden die Protokolle${reference} angenommen.</p>` : ""}</section>`;
     const protocolHeading = `${extract ? "Auszug aus der " : ""}${session.isSpecialSession
       ? `Sitzungsniederschrift – Sondersitzung des ${escapeHtml(session.committee)}`
@@ -1670,7 +1670,7 @@ export default function Home() {
           HeadingLevel.HEADING_2,
         ),
         new Paragraph(
-          "Das beziehungsweise die Ersatzmitglied(er) wurde(n) über die Geheimhaltungspflicht gemäß § 79 BetrVG und die strafrechtlichen Folgen einer Verletzung von Geheimnissen gemäß § 120 BetrVG informiert.",
+          substituteStatement(session.substituteMembers),
         ),
       ];
 

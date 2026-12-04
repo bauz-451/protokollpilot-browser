@@ -36,3 +36,13 @@ export class ProtocolWriter {
 export function berlinDate(date = new Date()) {
   return new Intl.DateTimeFormat('sv-SE', {timeZone:'Europe/Berlin', year:'numeric',month:'2-digit',day:'2-digit'}).format(date);
 }
+
+export function berlinTime(date = new Date()) {
+  return new Intl.DateTimeFormat('de-DE', {timeZone:'Europe/Berlin', hour:'2-digit', minute:'2-digit', hour12:false}).format(date);
+}
+
+export function substituteStatement(substituteMembers: number) {
+  return substituteMembers > 0
+    ? 'Das beziehungsweise die Ersatzmitglied(er) wurde(n) über die Geheimhaltungspflicht gemäß § 79 BetrVG und die strafrechtlichen Folgen einer Verletzung von Geheimnissen gemäß § 120 BetrVG informiert.'
+    : 'An der Sitzung haben keine Ersatzmitglieder teilgenommen.';
+}

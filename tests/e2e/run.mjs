@@ -96,6 +96,16 @@ await step("Prüfliste nach § 34 BetrVG im Sitzungsassistenten", async () => {
   await page.getByRole("button", { name: /Abschrift Arbeitgeber\/Gewerkschaft/ }).waitFor();
 });
 
+await step("Keine vorbelegten Rechtsfakten in einer neuen Sitzung", async () => {
+  await page.getByRole("button", { name: /Einladung rechtzeitig/ }).click();
+  const invitation = page.getByLabel(/Einladung rechtzeitig zugesandt/);
+  await invitation.waitFor();
+  if (await invitation.isChecked()) throw new Error("Einladung ist vorab angehakt");
+  const start = await page.getByLabel("Beginn").inputValue();
+  if (start === "06:00" || !/^\d{2}:\d{2}$/.test(start)) throw new Error(`Beginn unerwartet: ${start}`);
+  await page.getByRole("button", { name: /Schließen und zu den Notizen/ }).click();
+});
+
 await step("Beschlussfähigkeit nach § 33 Abs. 2 BetrVG wird angezeigt", async () => {
   await page.getByRole("button", { name: /Beschlussfähigkeit bestätigt/ }).click();
   await page.getByLabel("Feste Gremiummitglieder").fill("10");
