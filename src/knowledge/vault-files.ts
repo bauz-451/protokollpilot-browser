@@ -185,8 +185,27 @@ export function buildZip(files: { path: string; content: string | Uint8Array }[]
 }
 
 /**
- * Doppelte Unterlagen finden. Zwei Einträge gelten als doppelt, wenn ihr Text
- * gleich ist (gleicher Hash) oder Dateiname und Dateigröße übereinstimmen.
+ * Text für den Duplikatvergleich: ohne Titelzeile (sie hängt vom Dateinamen ab)
+ * und ohne Unterschiede bei Leerzeichen und Zeilenumbrüchen.
+ */
+export function comparableText(markdown: string) {
+  return markdown.replace(/\r\n?/g, "\n").replace(/^\s*#\s[^\n]*\n/, "").replace(/\s+/g, " ").trim();
+}
+
+/** Dateiname ohne Kopie-Zusätze wie „(1)“, „ - Kopie“ oder „ - Copy“, klein geschrieben. */
+export function baseFileName(fileName: string) {
+  const name = (fileName.split(/[\\/]/).pop() || fileName).toLowerCase();
+  const m = name.match(/^(.*?)(\.[a-z0-9]+)?$/)!;
+  const stem = m[1].replace(/(?:\s*\(\d+\)|\s*-\s*(?:kopie|copy)(?:\s*\(\d+\))?)+$/, "").trim();
+  return stem + (m[2] || "");
+}
+
+/**
+ * Doppelte Unterlagen finden. Zwei Einträge gelten als doppelt, wenn
+ * - ihr Text gleich ist (ohne Titelzeile, gleicher Hash),
+ * - Dateiname (ohne Kopie-Zusatz wie „(1)“) und Dateigröße übereinstimmen,
+ * - sie aus derselben Datei (gleicher Pfad) stammen, oder
+ * - bei einem der beiden keine Größe bekannt ist (frühe Importe) und der Dateiname übereinstimmt.
  * Ergebnis: Gruppen mit mindestens zwei Einträgen.
  */
 export function duplicateGroups(docs: KnowledgeDoc[], contentHash: (doc: KnowledgeDoc) => string) {
@@ -195,13 +214,20 @@ export function duplicateGroups(docs: KnowledgeDoc[], contentHash: (doc: Knowled
   const union = (a: string, b: string) => { const ra = find(a), rb = find(b); if (ra !== rb) parent.set(ra, rb); };
   for (const d of docs) parent.set(d.id, d.id);
   const firstByKey = new Map<string, string>();
+  const byName = new Map<string, KnowledgeDoc[]>();
   for (const d of docs) {
+    const name = baseFileName(d.fileName);
+    byName.set(name, [...(byName.get(name) || []), d]);
     const keys = ["c:" + contentHash(d)];
-    if (d.size !== undefined) keys.push(`n:${d.fileName.toLowerCase()}|${d.size}`);
+    if (d.size !== undefined) keys.push(`n:${name}|${d.size}`);
+    if (d.path) keys.push(`p:${d.path.toLowerCase()}`);
     for (const k of keys) {
       const first = firstByKey.get(k);
       if (first) union(first, d.id); else firstByKey.set(k, d.id);
     }
+  }
+  for (const same of byName.values()) {
+    for (const d of same) if (d.size === undefined) for (const other of same) union(d.id, other.id);
   }
   const groups = new Map<string, KnowledgeDoc[]>();
   for (const d of docs) { const r = find(d.id); groups.set(r, [...(groups.get(r) || []), d]); }
@@ -209,13 +235,20 @@ export function duplicateGroups(docs: KnowledgeDoc[], contentHash: (doc: Knowled
 }
 
 /**
- * Welche Kopien einer Gruppe werden gelöscht? Gelöscht werden nur Einträge,
- * die nicht für den Agenten freigegeben sind; mindestens ein Eintrag bleibt
- * immer erhalten (bevorzugt ein freigegebener, sonst der zuletzt eingelesene).
+ * Welche Kopien einer Gruppe werden gelöscht? Standard: nur Einträge, die nicht
+ * für den Agenten freigegeben sind; mindestens ein Eintrag bleibt immer erhalten
+ * (bevorzugt ein freigegebener, sonst der zuletzt eingelesene).
+ * Mit includeReleased bleibt genau ein Eintrag: der zuletzt eingelesene freigegebene,
+ * sonst der zuletzt eingelesene.
  */
-export function duplicatesToDelete(group: KnowledgeDoc[]) {
+export function duplicatesToDelete(group: KnowledgeDoc[], options: { includeReleased?: boolean } = {}) {
+  const newest = (list: KnowledgeDoc[]) => [...list].sort((a, b) => b.importedAt.localeCompare(a.importedAt))[0];
   const released = group.filter((d) => d.agentRelease);
+  if (options.includeReleased) {
+    const keep = newest(released.length ? released : group);
+    return group.filter((d) => d !== keep);
+  }
   if (released.length) return group.filter((d) => !d.agentRelease);
-  const keep = [...group].sort((a, b) => b.importedAt.localeCompare(a.importedAt))[0];
+  const keep = newest(group);
   return group.filter((d) => d !== keep);
 }

@@ -162,19 +162,31 @@ await step("Wissensbestand: Unterlagen lokal einlesen, Regeln, Vault-Export", as
   await confirm("Neu: 1", 1);
   await page.getByText("Übernommen: BV.docx").waitFor({ timeout: 20000 });
   await page.getByText(/Unterlagen \(4, davon 4 für den Agenten freigegeben\)/).waitFor();
-  // Doppelte Unterlagen: Kopie als personenbezogen (nicht freigegeben) einlesen, dann aufräumen.
+  // Doppelte Unterlagen: freigegebene Kopie „Notiz (1).md“ und personenbezogene Kopie einlesen, dann aufräumen.
+  await page.getByLabel("Dateien wählen").setInputFiles([fileAt("Notiz (1).md", readFileSync(notiz))]);
+  await confirm("Neu: 1", 1);
+  await page.getByText("Übernommen: Notiz (1).md").waitFor({ timeout: 10000 });
   await page.getByLabel(/personenbezogene Daten/).check();
   await page.getByLabel("Dateien wählen").setInputFiles([fileAt("Notiz Kopie.md", readFileSync(notiz))]);
   await confirm("Neu: 1", 1);
   await page.getByText("Übernommen: Notiz Kopie.md").waitFor({ timeout: 10000 });
   await page.getByLabel(/personenbezogene Daten/).uncheck();
-  await page.getByText(/Unterlagen \(5, davon 4 für den Agenten freigegeben\)/).waitFor();
+  await page.getByText(/Unterlagen \(6, davon 5 für den Agenten freigegeben\)/).waitFor();
   await page.getByRole("button", { name: "Doppelte Unterlagen suchen" }).click();
   const dupBox = page.getByLabel("Doppelte Unterlagen");
   await dupBox.getByText(/wird gelöscht – Notiz Kopie\.md · nicht freigegeben/).waitFor();
   await dupBox.getByText(/bleibt – Notiz\.md · freigegeben/).waitFor();
+  await dupBox.getByText(/bleibt – Notiz \(1\)\.md · freigegeben/).waitFor();
+  await dupBox.getByLabel(/Auch doppelte freigegebene Kopien löschen/).check();
+  await dupBox.getByRole("button", { name: "2 Kopie(n) löschen" }).waitFor();
+  await dupBox.getByLabel(/Auch doppelte freigegebene Kopien löschen/).uncheck();
   await dupBox.getByRole("button", { name: "1 Kopie(n) löschen" }).click();
   await page.getByText("1 doppelte Kopie(n) gelöscht.").waitFor();
+  await page.getByText(/Unterlagen \(5, davon 5 für den Agenten freigegeben\)/).waitFor();
+  await page.getByRole("button", { name: "Doppelte Unterlagen suchen" }).click();
+  await dupBox.getByText(/Alle doppelten Einträge sind freigegeben/).waitFor();
+  await dupBox.getByLabel(/Auch doppelte freigegebene Kopien löschen/).check();
+  await dupBox.getByRole("button", { name: "1 Kopie(n) löschen" }).click();
   await page.getByText(/Unterlagen \(4, davon 4 für den Agenten freigegeben\)/).waitFor();
   await page.getByRole("button", { name: "Doppelte Unterlagen suchen" }).click();
   await page.getByText("Keine doppelten Unterlagen gefunden.").waitFor();
