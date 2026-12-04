@@ -96,6 +96,29 @@ export function xlsxToMarkdown(title: string, parts: XmlParts) {
   return `# ${title}\n\n${sections.join("\n\n") || "_(keine Tabellen gefunden)_"}\n`;
 }
 
+export function docxNeededParts(fileNames: string[]) {
+  return fileNames.filter((n) => n === "word/document.xml");
+}
+
+/** Ersatzweg für Word-Dateien, die die Umwandlung mit Formatierung nicht schafft: nur Absätze und Überschriften. */
+export function docxToMarkdown(title: string, parts: XmlParts) {
+  const xml = parts["word/document.xml"] || "";
+  const lines: string[] = [];
+  for (const p of xml.match(/<w:p\b[\s\S]*?<\/w:p>/g) || []) {
+    const text = texts(p.replace(/<w:tab\/>/g, "<w:t>\t</w:t>").replace(/<w:br\/>/g, "<w:t>\n</w:t>")).join("").trim();
+    if (!text) continue;
+    const style = p.match(/<w:pStyle w:val="([^"]+)"/)?.[1] || "";
+    const level = style.match(/^(?:Heading|berschrift|Überschrift)(\d)$/i)?.[1] || style.match(/(?:Heading|berschrift)(\d)/i)?.[1];
+    lines.push(level ? `${"#".repeat(Math.min(6, Number(level) + 1))} ${text}` : text);
+  }
+  return `# ${title}\n\n${lines.join("\n\n") || "_(kein Text gefunden)_"}\n`;
+}
+
+/** Erkennt Dateien im alten Office-Containerformat (auch verschlüsselte oder geschützte Office-Dateien). */
+export function isOleContainer(head: Uint8Array) {
+  return head.length >= 8 && [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1].every((b, i) => head[i] === b);
+}
+
 export function pptxNeededParts(fileNames: string[]) {
   return fileNames.filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n));
 }

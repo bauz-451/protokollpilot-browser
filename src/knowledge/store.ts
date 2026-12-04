@@ -5,7 +5,7 @@
  */
 import { deleteBlobs, getDecrypted, listBlobs, putEncrypted } from "../local/vault";
 import { DEFAULT_RULES, type KnowledgeDoc, pdfPagesToMarkdown, plainTextToMarkdown, titleFromFileName } from "./vault-files";
-import { codeToMarkdown, pptxNeededParts, pptxToMarkdown, textEncoding, xlsxNeededParts, xlsxToMarkdown } from "./office";
+import { codeToMarkdown, docxNeededParts, docxToMarkdown, isOleContainer, pptxNeededParts, pptxToMarkdown, textEncoding, xlsxNeededParts, xlsxToMarkdown } from "./office";
 
 const DOC_PREFIX = "wissen:dok:";
 const RULES = "wissen:regeln";
@@ -185,11 +185,22 @@ async function convert(file: File, kind: FileKind, personal: boolean, progress: 
   const title = titleFromFileName(file.name);
   let markdown = "";
   let note: string | undefined;
+  if (["docx", "xlsx", "xlsm", "pptx"].includes(ext) && isOleContainer(new Uint8Array(await file.slice(0, 8).arrayBuffer()))) {
+    throw new Error("Die Datei ist verschlüsselt bzw. mit einem Schutz oder einer Vertraulichkeitskennzeichnung versehen, oder sie ist eine ältere Office-Datei mit neuer Endung. Bitte in Word/Excel öffnen, den Schutz entfernen und unter neuem Namen als .docx/.xlsx speichern");
+  }
   if (ext === "docx") {
     progress("Word-Datei wird umgewandelt");
-    const mammoth = await import("mammoth/mammoth.browser");
-    const result = await mammoth.convertToMarkdown({ arrayBuffer: await file.arrayBuffer() });
-    markdown = plainTextToMarkdown(title, String(result.value || ""));
+    const buffer = await file.arrayBuffer();
+    try {
+      const mammoth = await import("mammoth/mammoth.browser");
+      // Bilder nicht als riesige Datenadressen einbetten, nur den Text übernehmen.
+      const result = await mammoth.convertToMarkdown({ arrayBuffer: buffer }, { convertImage: mammoth.images.imgElement(() => Promise.resolve({ src: "" })) });
+      markdown = plainTextToMarkdown(title, String(result.value || "").replace(/!\[[^\]]*\]\(\)/g, ""));
+    } catch {
+      progress("Word-Datei wird vereinfacht gelesen");
+      markdown = docxToMarkdown(title, await readZipParts(file, docxNeededParts));
+      note = "Nur der Text wurde übernommen (Formatierung nicht lesbar).";
+    }
   } else if (ext === "pdf") {
     ({ markdown, note } = await readPdf(file, title, progress, signal));
   } else if (ext === "xlsx" || ext === "xlsm") {
