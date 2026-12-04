@@ -1,0 +1,110 @@
+/*
+ * Designrichtung B „Amtlich ruhig“ (Entscheidung 2026-12-04):
+ * Weiß, Dunkelblau, schmale Linien, fast eckige Formen.
+ * Nur Schriften, die Windows mitbringt – nichts wird aus dem Internet geladen.
+ */
+:root {
+  --navy: #13294b;
+  --green: #1f4e8c;
+  --green2: #2a5f9e;
+  --ok: #1f5f3a;
+  --ok-bg: #e3f1e8;
+  --ok-line: #a9cfb6;
+}
+body,
+button,
+input,
+textarea,
+select {
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+}
+
+/* Seitenleiste: weiß mit dunkelblauer Schrift */
+.sidebar {
+  background: #fff;
+  color: var(--navy);
+  border-right: 1px solid #d9dee6;
+}
+.sidebar nav button,
+.sidebar .lockButton {
+  color: #3c4d66;
+}
+.sidebar nav button:hover {
+  background: #f1f4f9;
+  color: var(--navy);
+}
+.sidebar nav button.active {
+  background: #e8edf5;
+  color: var(--navy);
+  box-shadow: inset 3px 0 0 var(--green);
+}
+.sidebar .securityBadge {
+  background: #f4f6fa;
+  border-color: #d9dee6;
+}
+.sidebar .securityBadge b {
+  color: var(--ok);
+}
+.sidebar .securityBadge span {
+  color: #5c6675;
+}
+.logo > span,
+.brandMark {
+  background: var(--navy);
+  color: #fff;
+}
+.sidebarClose {
+  color: var(--navy);
+}
+
+/* Kopfzeile mit dunkelblauer Linie */
+header {
+  border-bottom: 2px solid var(--navy);
+}
+
+/* Startseite und Sperrbildschirm hell statt dunkler Verlauf */
+.homeShell,
+.lockShell {
+  background: #eef1f5;
+}
+.homePanel {
+  background: #fff;
+  border: 1px solid #d9dee6;
+  box-shadow: 0 1px 3px #13294b14;
+}
+.lockCard {
+  border: 1px solid #d9dee6;
+  box-shadow: 0 1px 3px #13294b14;
+}
+.modalBackdrop {
+  background: #13294bb3;
+}
+.paper {
+  box-shadow: 0 1px 4px #13294b1f;
+}
+
+/* Erledigt, angenommen, beschlussfähig bleiben grün */
+.status.done,
+.minutesVoteResult.accepted {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.accepted {
+  color: var(--ok);
+}
+.voteGrid .yes {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.assistantChecks button.done {
+  border-color: var(--ok-line);
+  background: #f6fbf8;
+}
+.assistantChecks button.done > span {
+  background: var(--ok);
+}
+.quorum-gegeben {
+  border-color: var(--ok-line);
+  background: var(--ok-bg);
+  color: var(--ok);
+}
