@@ -56,10 +56,13 @@ await step("Tresor einrichten und Profil anlegen", async () => {
   await page.getByRole("button", { name: "Tresor anlegen" }).click();
   await page.getByLabel("Vorname").fill("Erika");
   await page.getByLabel("Nachname").fill("Musterfrau");
-  await page.getByLabel("Geburtsdatum").fill("1980-01-01");
   await page.getByLabel("Arbeitgeber").fill("Beispiel GmbH");
   await page.getByRole("button", { name: /Profil speichern/ }).click();
   await page.getByRole("button", { name: /Neue Sitzung starten/ }).waitFor();
+  assert.equal(await page.getByLabel("Geburtsdatum").count(), 0);
+  const profile = await page.evaluate(async () => (await (await fetch("/api/profile")).json()).profile);
+  assert.equal(profile.firstName, "Erika");
+  assert.ok(!("birthDate" in profile), "Geburtsdatum wird noch ausgegeben");
 });
 
 await step("Neue Sitzung, Dialogbeitrag und Zwischenspeichern", async () => {

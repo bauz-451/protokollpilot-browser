@@ -3938,7 +3938,6 @@ function Registration({
   const [form, setForm] = useState({
     firstName: nameParts[0] || "",
     lastName: nameParts.slice(1).join(" "),
-    birthDate: "",
     employer: "",
     committee: "Örtlicher Betriebsrat",
   });
@@ -4002,15 +4001,6 @@ function Registration({
                 autoComplete="family-name"
                 value={form.lastName}
                 onChange={(e) => set("lastName", e.target.value)}
-              />
-            </label>
-            <label>
-              Geburtsdatum
-              <input
-                required
-                type="date"
-                value={form.birthDate}
-                onChange={(e) => set("birthDate", e.target.value)}
               />
             </label>
             <label>
