@@ -18,7 +18,7 @@ const results = [];
 const step = async (name, fn) => {
   const t = Date.now();
   try { await fn(); results.push(`✓ ${name} (${Date.now() - t} ms)`); }
-  catch (e) { results.push(`✗ ${name}: ${e.message}`); throw e; }
+  catch (e) { results.push(`✗ ${name}: ${e.message}`); if (process.env.DEBUG) await page.screenshot({ path: "/tmp/e2e-fail.png" }).catch(() => {}); throw e; }
 };
 
 const browser = await chromium.launch();
@@ -72,6 +72,7 @@ await step("Neue Sitzung, Dialogbeitrag und Zwischenspeichern", async () => {
   await box.fill(`Beitrag mit ${MARKER}`);
   await page.getByRole("button", { name: "Beitrag übernehmen" }).click();
   await page.getByText(MARKER).first().waitFor();
+  await page.locator(".moreMenu > summary").click();
   await page.getByRole("button", { name: "Zwischenspeichern" }).click();
   await page.waitForTimeout(1500);
   // „Neues Thema“ darf einen noch nicht übernommenen Beitrag nicht löschen (bekannter Fehler aus dem Übergabeprotokoll).
@@ -187,6 +188,7 @@ await step("Auszug nach § 34 Abs. 2 enthält nur ausgewählte TOPs", async () =
 await step("Beschlussregister zeigt Beschlüsse mit Umsetzung und Frist", async () => {
   await page.getByRole("button", { name: /^.?\s*Sitzung$/ }).first().click();
   await page.getByPlaceholder("Exakten Wortlaut des Beschlusses eintragen …").fill("Der Betriebsrat beschließt das Testvorhaben.");
+  await page.locator(".moreMenu > summary").click();
   await page.getByRole("button", { name: "Zwischenspeichern" }).click();
   await page.waitForTimeout(800);
   await page.getByRole("button", { name: /Beschlüsse$/ }).click();
