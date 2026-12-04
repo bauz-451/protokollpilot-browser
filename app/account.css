@@ -2091,3 +2091,32 @@
   background: #fffaf0;
   color: #7a591a;
 }
+.extractChoice {
+  display: grid;
+  gap: 6px;
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.extractChoice legend {
+  padding: 0 4px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #5c6964;
+}
+.modal .extractChoice label,
+.modal .extractDiscussion {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  margin-top: 0;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+.modal .extractDiscussion {
+  margin-top: 14px;
+}
+.extractModal { max-height: 90vh; overflow: auto; }

@@ -2,6 +2,7 @@
 
 import {
   Fragment,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -67,6 +68,12 @@ type PreviousMinutesVote = {
   yes: number;
   no: number;
   notPresent: number;
+};
+/** Auszug nach § 34 Abs. 2 BetrVG: nur die TOPs, an denen Arbeitgeber oder Gewerkschaft teilgenommen haben. */
+type ProtocolExtract = {
+  recipient: "arbeitgeber" | "gewerkschaft";
+  topIds: string[];
+  discussion: boolean;
 };
 type Session = {
   id: string;
@@ -368,6 +375,9 @@ export default function Home() {
   const [startingNewSession, setStartingNewSession] = useState(false);
   const [completingSession, setCompletingSession] = useState(false);
   const [exportingWord, setExportingWord] = useState(false);
+  const [extractDialog, setExtractDialog] = useState<ProtocolExtract | null>(
+    null,
+  );
   const [profile, setProfile] = useState<any>(undefined);
   const [authGateReady, setAuthGateReady] = useState(false);
   const [sessionAuthenticated, setSessionAuthenticated] = useState(false);
@@ -1389,7 +1399,8 @@ export default function Home() {
     session.substituteMembers,
   );
   const hasQuorum = quorum.state === "gegeben";
-  const protocolHtml = useMemo(() => {
+  /** Niederschrift als HTML; mit extract nur ein Auszug nach § 34 Abs. 2 BetrVG (ausgewählte TOPs). */
+  const buildProtocolHtml = useCallback((extract?: ProtocolExtract) => {
     const formatDate = (value: string) => {
       const parts = value.split("-");
       return parts.length === 3 ? `${parts[2]}.${parts[1]}.${parts[0]}` : value;
@@ -1418,6 +1429,7 @@ export default function Home() {
       ? `<section class="protocolSection extraNotesSection"><div class="sectionHeading"><span>EXT</span><h2>Gespräche außerhalb der Tagesordnung</h2></div><div class="contentBlock extraNotesBlock">${richTextHtml(session.extraNotes)}</div></section>`
       : "";
     const tops = session.agenda
+      .filter((a) => !extract || extract.topIds.includes(a.id))
       .map((a) => {
         const voteAccepted = Boolean(a.vote && a.vote.yes > a.vote.no);
         const dialogueHtml = (a.dialogue || [])
@@ -1430,7 +1442,7 @@ export default function Home() {
         const voteBlock = a.vote
           ? `<div class="contentBlock voteBlock"><div class="contentLabel">Abstimmung</div><div class="voteStats"><div class="voteStat voteYes"><strong>${a.vote.yes}</strong><span>Ja</span></div><div class="voteStat voteNo"><strong>${a.vote.no}</strong><span>Nein</span></div><div class="voteStat voteAbstain"><strong>${a.vote.abstain}</strong><span>Enthaltungen</span></div><div class="voteStat voteAbsent"><strong>${a.vote.notPresent ?? 0}</strong><span>Nicht anwesend</span></div></div><p class="voteOutcome ${voteAccepted ? "voteAccepted" : "voteRejected"}">Ergebnis: ${voteAccepted ? "angenommen" : "nicht angenommen"}</p></div>`
           : "";
-        return `<section class="topBlock"><div class="topHeading"><span class="topNumber">TOP ${escapeHtml(a.number)}</span><h2>${escapeHtml(a.title)}</h2></div>${a.description ? `<div class="contentBlock descriptionBlock"><div class="contentLabel">Beschreibung / Grundlage</div><p>${escapeHtml(a.description).replace(/\n/g, "<br>")}</p></div>` : ""}<div class="contentBlock discussionBlock"><div class="contentLabel">Diskussion</div><div class="discussionNotes">${discussionHtml || "Keine Wortbeiträge festgehalten."}</div></div>${a.decision ? `<div class="contentBlock decisionBlock"><div class="contentLabel">Beschluss</div><p>${escapeHtml(a.decision).replace(/\n/g, "<br>")}</p></div>` : ""}${voteBlock}</section>`;
+        return `<section class="topBlock"><div class="topHeading"><span class="topNumber">TOP ${escapeHtml(a.number)}</span><h2>${escapeHtml(a.title)}</h2></div>${a.description ? `<div class="contentBlock descriptionBlock"><div class="contentLabel">Beschreibung / Grundlage</div><p>${escapeHtml(a.description).replace(/\n/g, "<br>")}</p></div>` : ""}${extract && !extract.discussion ? "" : `<div class="contentBlock discussionBlock"><div class="contentLabel">Diskussion</div><div class="discussionNotes">${discussionHtml || "Keine Wortbeiträge festgehalten."}</div></div>`}${a.decision ? `<div class="contentBlock decisionBlock"><div class="contentLabel">Beschluss</div><p>${escapeHtml(a.decision).replace(/\n/g, "<br>")}</p></div>` : ""}${voteBlock}</section>`;
       })
       .join("");
     const lateArrivals = session.lateArrivals.length
@@ -1448,13 +1460,17 @@ export default function Home() {
       : "";
     const standardOpening = `<section class="protocolSection openingSection"><div class="sectionHeading"><span>Start</span><h2>Sitzungseröffnung</h2></div><div class="statementList"><p>Der Betriebsratsvorsitzende eröffnet die Sitzung um ${escapeHtml(session.start || "–")} Uhr.</p><p class="quorumStatement"><strong>${session.fixedMembers === 0 ? "Die Beschlussfähigkeit nach § 33 BetrVG kann noch nicht geprüft werden, da die Zahl der festen Gremiummitglieder nicht eingetragen ist." : hasQuorum ? "Es wird festgestellt, dass die Beschlussfähigkeit nach § 33 BetrVG gegeben ist." : "Es wird festgestellt, dass die Beschlussfähigkeit nach § 33 BetrVG nicht gegeben ist."}</strong></p><p>${session.invitationSentOnTime ? "Die Einladung mit Tagesordnung wurde den Mitgliedern rechtzeitig zugesandt." : "Die rechtzeitige Zusendung der Einladung mit Tagesordnung ist noch nicht bestätigt."}</p></div><div class="legalNotice"><div class="contentLabel">Anwesenheitsnachweis</div><p>Der Niederschrift ist gemäß § 34 Abs. 1 Satz 3 BetrVG eine Anwesenheitsliste beizufügen, in die sich jeder Teilnehmer eigenhändig einträgt. Mitglieder, die mittels Video- oder Telefonkonferenz teilnehmen, bestätigen ihre Teilnahme gemäß § 34 Abs. 1 Satz 4 BetrVG gegenüber dem Vorsitzenden in Textform; die Bestätigung wird der Niederschrift beigefügt.</p></div><div class="subSection"><h3>I. Erklärung gegenüber dem/den Ersatzmitglied(ern)</h3><p>Das beziehungsweise die Ersatzmitglied(er) wurde(n) über die Geheimhaltungspflicht gemäß § 79 BetrVG und die strafrechtlichen Folgen einer Verletzung von Geheimnissen gemäß § 120 BetrVG informiert.</p></div></section>`;
     const minutesApproval = `<section class="protocolSection approvalSection"><div class="sectionHeading"><span>II</span><h2>Besprechung und Genehmigung der Protokolle der letzten Sitzungen</h2></div><div class="voteStats approvalVotes"><div class="voteStat voteYes"><strong>${minutesVote.yes}</strong><span>Ja</span></div><div class="voteStat voteNo"><strong>${minutesVote.no}</strong><span>Nein</span></div><div class="voteStat voteAbsent"><strong>${minutesVote.notPresent}</strong><span>Nicht anwesend</span></div></div>${minutesAccepted ? `<p class="voteOutcome voteAccepted">Somit werden die Protokolle${reference} angenommen.</p>` : ""}</section>`;
-    const protocolHeading = session.isSpecialSession
+    const protocolHeading = `${extract ? "Auszug aus der " : ""}${session.isSpecialSession
       ? `Sitzungsniederschrift – Sondersitzung des ${escapeHtml(session.committee)}`
-      : `Sitzungsniederschrift des ${escapeHtml(session.committee)}`;
+      : `Sitzungsniederschrift des ${escapeHtml(session.committee)}`}`;
+    const extractNote = extract
+      ? `<section class="protocolSection"><div class="legalNotice"><div class="contentLabel">Auszug nach § 34 Abs. 2 BetrVG</div><p>Dieser Auszug enthält nur die Tagesordnungspunkte, an denen ${extract.recipient === "arbeitgeber" ? "der Arbeitgeber teilgenommen hat" : "Beauftragte der Gewerkschaft teilgenommen haben"}${extract.discussion ? "" : ", und davon nur Beschlusswortlaut und Abstimmung"}. Die übrige Niederschrift ist nicht Bestandteil dieses Auszugs.</p></div></section>`
+      : "";
     return `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>${session.isSpecialSession ? "Sondersitzung" : "Sitzungsniederschrift"} ${session.date}</title><style>
 @page{size:A4;margin:16mm 15mm 18mm;@bottom-center{content:"Seite " counter(page) " von " counter(pages);font:9pt Arial,sans-serif;color:#52645e}}*{box-sizing:border-box}body{max-width:820px;margin:36px auto;padding:0 8px;color:#17201d;font:10.5pt/1.5 Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}.documentHeader{padding-bottom:20px;border-bottom:3px solid #1d654f}.documentHeaderTop{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:12px}.documentEyebrow{margin:0;color:#547169;font-size:8.5pt;font-weight:700;letter-spacing:.12em;text-transform:uppercase}.sessionBadge{display:inline-block;padding:4px 9px;border-radius:99px;background:#174f3f;color:#fff;font-size:8pt;font-weight:700;letter-spacing:.06em}.documentHeader h1{max-width:680px;margin:0;color:#153d33;font-size:21pt;line-height:1.15}.documentDate{margin:10px 0 0;color:#587068;font-size:10pt}.overview{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0 28px}.overviewCard{border:1px solid #d7e0dc;border-radius:8px;overflow:hidden}.overviewCard h2{margin:0;padding:8px 12px;background:#edf4f1;color:#174f3f;font-size:9pt;letter-spacing:.08em;text-transform:uppercase}.metaRows{padding:7px 12px}.metaRow{display:grid;grid-template-columns:42% 58%;gap:8px;padding:5px 0;border-bottom:1px solid #edf1ef}.metaRow:last-child{border-bottom:0}.metaRow b{color:#52645e;font-size:8.5pt}.metaRow span{overflow-wrap:anywhere}.protocolSection{margin:25px 0}.sectionHeading{display:grid;grid-template-columns:34px 1fr;align-items:start;gap:10px;padding-bottom:8px;border-bottom:1px solid #bfcfc9;break-after:avoid}.openingSection .sectionHeading{grid-template-columns:46px 1fr}.sectionHeading>span{display:grid;place-items:center;min-height:28px;border-radius:5px;background:#174f3f;color:#fff;font-size:9pt;font-weight:700}.sectionHeading h2{margin:2px 0 0;color:#174f3f;font-size:14pt;line-height:1.25}.statementList p{position:relative;margin:0;padding:9px 10px 9px 28px;border-bottom:1px solid #edf1ef}.statementList p:before{content:'✓';position:absolute;left:7px;color:#1d654f;font-weight:700}.quorumStatement{background:#f1f7f4}.legalNotice,.subSection{margin-top:12px;padding:12px 14px;border:1px solid #dce5e1;border-radius:7px}.legalNotice{border-left:4px solid #779c8e;background:#f7f9f8}.contentLabel{margin-bottom:6px;color:#466158;font-size:8.5pt;font-weight:700;letter-spacing:.08em;text-transform:uppercase}.legalNotice p,.subSection p,.contentBlock p{margin:0}.subSection h3{margin:0 0 6px;color:#284e42;font-size:10.5pt}.late{padding:12px 14px;border:1px solid #ddcfab;border-left:4px solid #b68726;border-radius:7px;background:#fbf8f0}.late .sectionHeading{grid-template-columns:52px 1fr;border-bottom-color:#e5dcc3}.late .sectionHeading>span{background:#8b691f}.late ul{margin:10px 0 0;padding-left:22px}.topBlock{margin:26px 0;border:1px solid #cbd8d3;border-radius:9px;overflow:hidden}.topHeading{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px;padding:12px 14px;background:#174f3f;color:#fff;break-after:avoid}.topNumber{padding:4px 7px;border:1px solid #ffffff66;border-radius:5px;font-size:8.5pt;font-weight:700;white-space:nowrap}.topHeading h2{margin:0;color:#fff;font-size:13pt;line-height:1.3}.contentBlock{padding:12px 14px;border-top:1px solid #dfe7e3;break-inside:avoid}.contentBlock:first-of-type{border-top:0}.descriptionBlock{background:#f3f7f5}.descriptionBlock p{color:#394f47}.discussionBlock{min-height:62px}.discussionNotes:empty:after,.discussionNotes p:empty:after{content:'Keine Notizen erfasst.';color:#87938f;font-style:italic}.discussionNotes p:first-child{margin-top:0}.discussionNotes p:last-child{margin-bottom:0}.discussionNotes h4{margin:14px 0 6px;color:#174f3f;font-size:12pt;break-after:avoid}.discussionNotes blockquote{margin:9px 0;padding:7px 10px;border-left:3px solid #7da595;background:#f1f5f3}.freeDiscussionNotes{margin-bottom:7px}.protocolDialogue{margin:0;padding:4px 0 4px 8px;border-bottom:1px solid #e5ebe8;border-left:2px solid #79a491;line-height:1.35;break-inside:avoid}.protocolDialogue:last-child{border-bottom:0}.protocolDialogue strong{margin-right:5px;color:#174f3f}.protocolDialogue span{display:inline-block;margin-right:6px;padding:1px 5px;border-radius:3px;background:#edf3f0;color:#5a6c65;font-size:7pt;font-weight:700;text-transform:uppercase;vertical-align:1px}.extraNotesBlock{padding:12px 14px;border:1px solid #dbe4e0;border-left:4px solid #6f9e8d;border-radius:7px;background:#f7faf8}.extraNotesBlock h4{margin:14px 0 6px;color:#174f3f;font-size:12pt;break-after:avoid}.extraNotesBlock blockquote{margin:9px 0;padding:7px 10px;border-left:3px solid #7da595;background:#edf4f1}.protocolAttachments{background:#fbfcfb}.protocolImageAttachment{display:inline-block;width:calc(50% - 8px);margin:5px 8px 8px 0;vertical-align:top;break-inside:avoid}.protocolImageAttachment img{display:block;width:100%;max-height:190px;border:1px solid #d8e0dc;border-radius:4px;object-fit:contain}.protocolImageAttachment figcaption{margin-top:3px;color:#66736e;font-size:7.5pt}.protocolPdfAttachment{margin:8px 0;border:1px solid #d8e2dd;border-radius:6px;overflow:hidden;break-inside:avoid}.protocolAttachmentTitle{display:flex;align-items:center;gap:8px;padding:7px 9px;background:#edf4f1;font-size:8.5pt}.protocolAttachmentTitle span{color:#64746e;font-size:7.5pt}.pdfViewer object{display:block;width:100%;height:440px;border:0}.pdfPageCanvas{display:block;width:100%;height:auto;margin:0 auto 8px;border-bottom:1px solid #d8e0dc;break-after:page}.attachmentPrintNote{display:inline-block;margin-left:6px;padding:1px 5px;border-radius:3px;background:#f4e9d3;color:#7c5d22;font-size:7pt;font-weight:700}.protocolFileAttachment{margin:4px 0;padding:4px 7px;border-left:2px solid #789d8f;background:#f2f6f4;font-size:8.5pt}.protocolFileAttachment a{color:#174f3f;font-weight:700}.protocolFileAttachment span{color:#6f7b76}.decisionBlock{border-left:4px solid #1d654f;background:#edf6f2}.voteBlock{background:#fafbfa}.voteStats{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.approvalVotes{grid-template-columns:repeat(3,1fr);margin-top:12px}.voteStat{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid #dfe5e2;border-radius:6px}.voteStat strong{font-size:15pt;line-height:1}.voteStat span{color:#52615c;font-size:8.5pt}.voteYes{border-left:4px solid #25835f}.voteNo{border-left:4px solid #ad5148}.voteAbstain{border-left:4px solid #a18343}.voteAbsent{border-left:4px solid #68798c}.voteOutcome{margin:10px 0 0;padding:8px 10px;border-radius:5px;font-weight:700}.voteAccepted{background:#e6f3ed;color:#185c44}.voteRejected{background:#f7e9e7;color:#843e38}.signatures{display:grid;grid-template-columns:1fr 1fr;gap:55px;margin-top:62px;padding-top:12px;break-inside:avoid}.signature{padding-top:36px;border-bottom:1px solid #283630}.signatureRole{display:block;padding:7px 0 0;color:#53625d;font-size:8.5pt}.signatureName{display:block;color:#17201d;font-weight:700}.documentFooter{margin-top:34px;padding-top:8px;border-top:1px solid #d7dfdc;color:#7a8581;font-size:8pt;text-align:center}p,li{orphans:3;widows:3}@media print{body{max-width:none;margin:0;padding:0}.topHeading,.sectionHeading,.contentLabel{break-after:avoid}.overviewCard,.voteStats,.signatures{break-inside:avoid}.topBlock{break-inside:auto}.excludeFromPrint,.noPrintableAttachments{display:none!important}.attachmentPrintNote{display:none}.pdfViewer object{display:none}.protocolPdfAttachment{break-inside:auto}.documentFooter{position:relative}}
-</style></head><body><header class="documentHeader"><div class="documentHeaderTop"><p class="documentEyebrow">Sitzungsniederschrift</p>${session.isSpecialSession ? '<span class="sessionBadge">SONDERSITZUNG</span>' : ""}</div><h1>${protocolHeading}</h1><p class="documentDate">${escapeHtml(formatDate(session.date))} · ${escapeHtml(session.start || "–")} bis ${escapeHtml(session.end || "offen")} Uhr · ${escapeHtml(session.location || "Ort nicht eingetragen")}</p></header><div class="overview"><section class="overviewCard"><h2>Sitzungsdaten</h2><div class="metaRows"><div class="metaRow"><b>Unternehmen</b><span>${escapeHtml(session.company) || "–"}</span></div><div class="metaRow"><b>Sitzungsart</b><span>${session.isSpecialSession ? "Sondersitzung" : "Reguläre Sitzung"}</span></div><div class="metaRow"><b>Datum</b><span>${escapeHtml(formatDate(session.date)) || "–"}</span></div><div class="metaRow"><b>Ort</b><span>${escapeHtml(session.location) || "–"}</span></div></div></section><section class="overviewCard"><h2>Verantwortung &amp; Anwesenheit</h2><div class="metaRows"><div class="metaRow"><b>Vorsitz</b><span>${escapeHtml(session.chair) || "–"}</span></div><div class="metaRow"><b>Protokollführung</b><span>${escapeHtml(session.recorder) || "–"}</span></div><div class="metaRow"><b>Anwesend gesamt</b><span>${present}</span></div><div class="metaRow"><b>Feste Mitglieder</b><span>${session.fixedMembers}</span></div><div class="metaRow"><b>Nicht anwesend</b><span>${session.absentFixed}</span></div><div class="metaRow"><b>Ersatzmitglieder</b><span>${session.substituteMembers}</span></div><div class="metaRow"><b>Gäste</b><span>${escapeHtml(session.guests).replace(/\n/g, ", ") || "–"}</span></div></div></section></div>${standardOpening}${lateArrivals}${minutesApproval}${tops}${extraNotesHtml}${sessionAttachmentsHtml}<div class="signatures"><div class="signature"><span class="signatureName">${escapeHtml(session.chair) || " "}</span><span class="signatureRole">Vorsitz</span></div><div class="signature"><span class="signatureName">${escapeHtml(session.recorder) || " "}</span><span class="signatureRole">Protokollführer/in</span></div></div><footer class="documentFooter">Sitzungsniederschrift · ${escapeHtml(session.committee)} · ${escapeHtml(formatDate(session.date))}</footer></body></html>`;
+</style></head><body><header class="documentHeader"><div class="documentHeaderTop"><p class="documentEyebrow">${extract ? "Auszug · § 34 Abs. 2 BetrVG" : "Sitzungsniederschrift"}</p>${session.isSpecialSession ? '<span class="sessionBadge">SONDERSITZUNG</span>' : ""}</div><h1>${protocolHeading}</h1><p class="documentDate">${escapeHtml(formatDate(session.date))} · ${escapeHtml(session.start || "–")} bis ${escapeHtml(session.end || "offen")} Uhr · ${escapeHtml(session.location || "Ort nicht eingetragen")}</p></header><div class="overview"><section class="overviewCard"><h2>Sitzungsdaten</h2><div class="metaRows"><div class="metaRow"><b>Unternehmen</b><span>${escapeHtml(session.company) || "–"}</span></div><div class="metaRow"><b>Sitzungsart</b><span>${session.isSpecialSession ? "Sondersitzung" : "Reguläre Sitzung"}</span></div><div class="metaRow"><b>Datum</b><span>${escapeHtml(formatDate(session.date)) || "–"}</span></div><div class="metaRow"><b>Ort</b><span>${escapeHtml(session.location) || "–"}</span></div></div></section>${extract ? "" : `<section class="overviewCard"><h2>Verantwortung &amp; Anwesenheit</h2><div class="metaRows"><div class="metaRow"><b>Vorsitz</b><span>${escapeHtml(session.chair) || "–"}</span></div><div class="metaRow"><b>Protokollführung</b><span>${escapeHtml(session.recorder) || "–"}</span></div><div class="metaRow"><b>Anwesend gesamt</b><span>${present}</span></div><div class="metaRow"><b>Feste Mitglieder</b><span>${session.fixedMembers}</span></div><div class="metaRow"><b>Nicht anwesend</b><span>${session.absentFixed}</span></div><div class="metaRow"><b>Ersatzmitglieder</b><span>${session.substituteMembers}</span></div><div class="metaRow"><b>Gäste</b><span>${escapeHtml(session.guests).replace(/\n/g, ", ") || "–"}</span></div></div></section>`}</div>${extract ? extractNote : standardOpening + lateArrivals + minutesApproval}${tops}${extract ? "" : extraNotesHtml + sessionAttachmentsHtml}<div class="signatures"><div class="signature"><span class="signatureName">${escapeHtml(session.chair) || " "}</span><span class="signatureRole">Vorsitz</span></div><div class="signature"><span class="signatureName">${escapeHtml(session.recorder) || " "}</span><span class="signatureRole">Protokollführer/in</span></div></div><footer class="documentFooter">Sitzungsniederschrift · ${escapeHtml(session.committee)} · ${escapeHtml(formatDate(session.date))}</footer></body></html>`;
   }, [session, present, hasQuorum]);
+  const protocolHtml = useMemo(() => buildProtocolHtml(), [buildProtocolHtml]);
   async function downloadWordProtocol() {
     if (exportingWord) return;
     setExportingWord(true);
@@ -1803,10 +1819,10 @@ export default function Home() {
       setExportingWord(false);
     }
   }
-  async function printProtocol() {
+  async function printProtocol(html: string = protocolHtml) {
     const w = window.open("", "_blank");
     if (!w) return;
-    w.document.write(protocolHtml);
+    w.document.write(html);
     w.document.close();
     w.focus();
     const pdfAttachments = Array.from(
@@ -3115,7 +3131,19 @@ export default function Home() {
                     ? "Word-Datei wird erstellt …"
                     : "↓ Word-Datei (.docx)"}
                 </button>
-                <button className="primary" onClick={printProtocol}>
+                <button
+                  className="secondary"
+                  onClick={() =>
+                    setExtractDialog({
+                      recipient: "arbeitgeber",
+                      topIds: [],
+                      discussion: false,
+                    })
+                  }
+                >
+                  Auszug (§ 34 Abs. 2)
+                </button>
+                <button className="primary" onClick={() => void printProtocol()}>
                   Als PDF speichern / drucken
                 </button>
               </div>
@@ -3330,6 +3358,109 @@ export default function Home() {
           </div>
         )}
       </section>
+      {extractDialog && (
+        <div className="modalBackdrop">
+          <section
+            className="modal extractModal"
+            role="dialog"
+            aria-label="Auszug nach § 34 Abs. 2 BetrVG"
+          >
+            <div className="modalHead">
+              <div>
+                <p className="eyebrow">§ 34 ABS. 2 BETRVG</p>
+                <h2>Auszug aus der Niederschrift</h2>
+              </div>
+              <button onClick={() => setExtractDialog(null)}>×</button>
+            </div>
+            <p className="micro">
+              Arbeitgeber oder Gewerkschaftsbeauftragte erhalten nur den Teil
+              der Niederschrift, an dem sie teilgenommen haben. Anwesenheit,
+              Gäste, Gespräche außerhalb der Tagesordnung und Anlagen sind
+              nicht enthalten.
+            </p>
+            <fieldset className="extractChoice">
+              <legend>Empfänger</legend>
+              {(
+                [
+                  ["arbeitgeber", "Arbeitgeber"],
+                  ["gewerkschaft", "Gewerkschaft"],
+                ] as const
+              ).map(([value, label]) => (
+                <label key={value}>
+                  <input
+                    type="radio"
+                    name="extractRecipient"
+                    checked={extractDialog.recipient === value}
+                    onChange={() =>
+                      setExtractDialog({ ...extractDialog, recipient: value })
+                    }
+                  />
+                  {label}
+                </label>
+              ))}
+            </fieldset>
+            <fieldset className="extractChoice">
+              <legend>Teilgenommen an</legend>
+              {session.agenda.map((item) => (
+                <label key={item.id}>
+                  <input
+                    type="checkbox"
+                    checked={extractDialog.topIds.includes(item.id)}
+                    onChange={(e) =>
+                      setExtractDialog({
+                        ...extractDialog,
+                        topIds: e.target.checked
+                          ? session.agenda
+                              .map((a) => a.id)
+                              .filter(
+                                (id) =>
+                                  id === item.id ||
+                                  extractDialog.topIds.includes(id),
+                              )
+                          : extractDialog.topIds.filter((id) => id !== item.id),
+                      })
+                    }
+                  />
+                  TOP {item.number} – {item.title || "ohne Titel"}
+                </label>
+              ))}
+            </fieldset>
+            <label className="extractDiscussion">
+              <input
+                type="checkbox"
+                checked={extractDialog.discussion}
+                onChange={(e) =>
+                  setExtractDialog({
+                    ...extractDialog,
+                    discussion: e.target.checked,
+                  })
+                }
+              />
+              Diskussion und Wortbeiträge aufnehmen (sonst nur Beschluss und
+              Abstimmung)
+            </label>
+            <div className="modalActions">
+              <button
+                className="secondary"
+                onClick={() => setExtractDialog(null)}
+              >
+                Abbrechen
+              </button>
+              <button
+                className="primary"
+                disabled={!extractDialog.topIds.length}
+                onClick={() => {
+                  const html = buildProtocolHtml(extractDialog);
+                  setExtractDialog(null);
+                  void printProtocol(html);
+                }}
+              >
+                Auszug als PDF speichern / drucken
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
       {showVote && (
         <VoteModal
           value={current.vote}
