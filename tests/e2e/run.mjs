@@ -116,6 +116,37 @@ await step("Word-Export erzeugt eine Datei", async () => {
   assert.ok(readFileSync(path).subarray(0, 2).toString() === "PK", "keine DOCX-Datei");
 });
 
+await step("Ordnersicherung ist verschlüsselt und lässt sich wieder öffnen", async () => {
+  await page.evaluate(() => {
+    window.__backupFiles = {};
+    window.showDirectoryPicker = async () => ({
+      name: "Testordner",
+      getFileHandle: async (name) => ({
+        createWritable: async () => {
+          let data = "";
+          return { write: async (d) => { data += d; }, close: async () => { window.__backupFiles[name] = data; }, abort: async () => {} };
+        },
+      }),
+    });
+  });
+  await page.getByRole("button", { name: /Datenschutz/ }).first().click();
+  await page.getByRole("button", { name: /Ordner auswählen und starten/ }).click();
+  await page.getByText(/Datei gesichert um/).waitFor({ timeout: 15000 });
+  const files = await page.evaluate(() => window.__backupFiles);
+  const [name, content] = Object.entries(files)[0];
+  assert.match(name, /\.ppsicherung\.json$/);
+  assert.equal(JSON.parse(content).format, "protokollpilot-ordnersicherung-verschluesselt");
+  assert.ok(!content.includes(MARKER), "Ordnersicherung enthält Klartext");
+  await page.getByText("Sicherungsdatei öffnen").click();
+  await page.getByLabel("Sicherungsdatei").setInputFiles({ name, mimeType: "application/json", buffer: Buffer.from(content) });
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Entschlüsseln und herunterladen" }).click()]);
+  const { readFileSync: read } = await import("node:fs");
+  const plain = read(await dl.path(), "utf8");
+  assert.equal(JSON.parse(plain).format, "protokollpilot-backup");
+  assert.ok(plain.includes(MARKER));
+  await page.getByRole("button", { name: "Stoppen" }).click();
+});
+
 await step("Wissensbestand: Unterlagen lokal einlesen, Regeln, Vault-Export", async () => {
   const KMARK = "WISSEN-GEHEIM-0815";
   const pdfPage = await ctx.newPage();
