@@ -71,3 +71,24 @@ test("Doppelte: gleicher Text oder gleicher Name und Größe; nur nicht freigege
   // alle freigegeben: nichts löschen
   assert.deepEqual(m.duplicatesToDelete([d("7", { agentRelease: true }), d("8", { agentRelease: true })]), []);
 });
+
+test("Doppelte: Kopie-Zusätze, frühe Importe ohne Größe, abweichende Titelzeile", () => {
+  assert.equal(m.baseFileName("2. PKHB_2019(1).pdf"), "2. pkhb_2019.pdf");
+  assert.equal(m.baseFileName("Plan - Kopie (2).docx"), "plan.docx");
+  assert.equal(m.comparableText("# Titel A\n\nText  eins\r\nzwei"), m.comparableText("# Titel B\n\nText eins zwei\n"));
+  const d = (id, over) => doc({ id, importedAt: `2026-12-04T09:0${id}:00Z`, ...over });
+  const docs = [
+    d("1", { fileName: "2. PKHB_2019.pdf", size: 5, markdown: "x" }),
+    d("2", { fileName: "2. PKHB_2019(1).pdf", size: 5, markdown: "y" }),
+    d("3", { fileName: "04-Codeanhang.docx", markdown: "alt", agentRelease: true }),
+    d("4", { fileName: "04-Codeanhang.docx", size: 9, markdown: "neu", agentRelease: true }),
+    d("5", { fileName: "04-Codeanhang.docx", size: 9, markdown: "neu", agentRelease: false, personal: true }),
+    d("6", { fileName: "a.md", size: 1, path: "K/a.md", markdown: "v1" }),
+    d("7", { fileName: "a.md", size: 2, path: "K/a.md", markdown: "v2" }),
+    d("8", { fileName: "a.md", size: 3, path: "Z/a.md", markdown: "v3" }),
+  ];
+  const groups = m.duplicateGroups(docs, (x) => x.markdown);
+  assert.deepEqual(groups.map((g) => g.map((x) => x.id).sort()), [["1", "2"], ["3", "4", "5"], ["6", "7"]]);
+  assert.deepEqual(m.duplicatesToDelete(groups[1]).map((x) => x.id), ["5"]);
+  assert.deepEqual(m.duplicatesToDelete(groups[1], { includeReleased: true }).map((x) => x.id), ["3", "5"]);
+});

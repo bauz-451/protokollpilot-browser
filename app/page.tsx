@@ -404,7 +404,7 @@ export default function Home() {
   const [password, setPassword] = useState("");
   const [locked, setLocked] = useState(false);
   const [hasVault, setHasVault] = useState(false);
-  const [notice, setNotice] = useState("Tresor wird geprüft …");
+  const [notice, setNotice] = useState("");
   const [showVote, setShowVote] = useState(false);
   const [showHandwriting, setShowHandwriting] = useState(false);
   const [ocrText, setOcrText] = useState("");
@@ -909,11 +909,8 @@ export default function Home() {
   useEffect(() => {
     dbGet("session").then((v) => {
       setHasVault(!!v);
-      setNotice(
-        v
-          ? "Passwort eingeben, um den Sitzungstresor zu öffnen."
-          : "Lege ein starkes Passwort für den lokalen Sitzungstresor fest.",
-      );
+      // Der Zugang ist bereits über den Tresor beim Start geschützt; hier keinen veralteten Passwort-Hinweis anzeigen.
+      setNotice("");
     });
   }, []);
   useEffect(() => {
