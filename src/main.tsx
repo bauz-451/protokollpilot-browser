@@ -4,6 +4,7 @@ import "../app/globals.css";
 import "../app/account.css";
 import "../app/ocr.css";
 import "./vault.css";
+import "../app/theme.css";
 import Home from "../app/page";
 import { VaultGate } from "./VaultGate";
 

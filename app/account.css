@@ -23,9 +23,9 @@
   width: 28px;
   height: 28px;
   border: 0;
-  border-radius: 7px;
-  background: #214d42;
-  color: #b8cbc5;
+  border-radius: 3px;
+  background: #20344e;
+  color: #b8c0cb;
   font-size: 18px;
 }
 .headerTitleGroup {
@@ -34,8 +34,8 @@
   gap: 14px;
 }
 .menuOpenButton {
-  border: 1px solid #cfd8d3;
-  border-radius: 9px;
+  border: 1px solid #cfd3d8;
+  border-radius: 3px;
   padding: 9px 11px;
   background: #fff;
   color: var(--green);
@@ -72,8 +72,8 @@
   margin: 0 auto;
   padding: 28px;
   border: 1px solid var(--line);
-  border-radius: 16px;
-  box-shadow: 0 12px 40px #273d3412;
+  border-radius: 4px;
+  box-shadow: 0 12px 40px #26303e12;
 }
 .standaloneDetails .sessionDataTitle,
 .standaloneDetails .specialSessionToggle,
@@ -103,9 +103,9 @@
   gap: 8px;
   margin: 18px 0 4px;
   padding: 16px 18px;
-  border-radius: 12px;
-  background: #edf7f2;
-  color: #225b49;
+  border-radius: 4px;
+  background: #edf1f7;
+  color: #213b5c;
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.04em;
@@ -114,11 +114,11 @@
   min-height: 92px;
   resize: vertical;
   border: 0;
-  border-left: 3px solid #65a98f;
+  border-left: 3px solid #6382ab;
   background: transparent;
   padding: 2px 0 2px 12px;
   line-height: 1.6;
-  color: #29433a;
+  color: #283444;
   outline: none;
   font-weight: 500;
 }
@@ -137,7 +137,7 @@
 }
 .unifiedNotesHeader h3 {
   margin: 4px 0 0;
-  color: #173f34;
+  color: #162840;
   font-size: 18px;
 }
 .unifiedNotesActions {
@@ -148,7 +148,7 @@
 .unifiedNotesActions > span {
   padding: 6px 10px;
   border-radius: 99px;
-  background: #e4f3ec;
+  background: #e4eaf3;
   color: var(--green);
   font-size: 10px;
   font-weight: 800;
@@ -157,25 +157,25 @@
 .dialoguePanelToggle {
   min-height: 30px;
   padding: 6px 10px;
-  border: 1px solid #c9d8d2;
-  border-radius: 8px;
+  border: 1px solid #c9cfd8;
+  border-radius: 3px;
   background: #fff;
-  color: #36584d;
+  color: #354559;
   font-size: 10px;
   font-weight: 800;
   white-space: nowrap;
 }
 .dialoguePanelToggle:hover,
 .dialoguePanelToggle:focus-visible {
-  border-color: #75a894;
-  background: #f0f7f4;
+  border-color: #748ba9;
+  background: #f0f3f7;
   color: var(--green);
   outline: none;
 }
 .dialogueCapture {
   overflow: hidden;
-  border: 1px solid #d3ded9;
-  border-radius: 13px;
+  border: 1px solid #d3d8de;
+  border-radius: 4px;
   background: #fff;
 }
 .dialogueQuickTitle {
@@ -184,16 +184,16 @@
   justify-content: space-between;
   gap: 12px;
   padding-bottom: 7px;
-  border-bottom: 1px solid #dce5e1;
+  border-bottom: 1px solid #dce0e5;
 }
 .dialogueQuickTitle strong {
-  color: #173f34;
+  color: #162840;
   font-size: 12px;
 }
 .dialogueQuickTitle span {
   padding: 4px 8px;
   border-radius: 99px;
-  background: #dff1e9;
+  background: #dfe7f1;
   color: var(--green);
   font-size: 9px;
   font-weight: 800;
@@ -203,7 +203,7 @@
   display: grid;
   gap: 9px;
   padding: 12px 14px;
-  border-bottom: 1px solid #dce5e1;
+  border-bottom: 1px solid #dce0e5;
 }
 .dialogueFormRow {
   display: grid;
@@ -216,7 +216,7 @@
   flex-direction: column;
   gap: 6px;
   margin: 0;
-  color: #5c6964;
+  color: #5c6269;
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.04em;
@@ -225,9 +225,9 @@
 .dialogueForm input,
 .dialogueForm textarea {
   width: 100%;
-  border: 1px solid #d1dbd6;
-  border-radius: 9px;
-  background: #fbfcfb;
+  border: 1px solid #d1d5db;
+  border-radius: 3px;
+  background: #fbfbfc;
   color: var(--ink);
   outline: none;
 }
@@ -247,8 +247,8 @@
 .dialogueForm select:focus,
 .dialogueForm input:focus,
 .dialogueForm textarea:focus {
-  border-color: #5b9e86;
-  box-shadow: 0 0 0 3px #dff1ea;
+  border-color: #5978a0;
+  box-shadow: 0 0 0 3px #dfe7f1;
 }
 .quickSpeakers {
   display: flex;
@@ -257,13 +257,13 @@
 }
 .quickSpeakers > button,
 .quickSpeaker {
-  border: 1px solid #cad8d2;
+  border: 1px solid #cad0d8;
   border-radius: 99px;
   background: #fff;
 }
 .quickSpeakers > button {
   padding: 7px 10px;
-  color: #42544d;
+  color: #424a54;
   font-size: 10px;
   font-weight: 750;
 }
@@ -277,18 +277,18 @@
 }
 .quickSpeaker button:first-child {
   padding: 7px 5px 7px 10px;
-  color: #42544d;
+  color: #424a54;
   font-size: 10px;
   font-weight: 750;
 }
 .quickSpeakers button.active,
 .quickSpeaker button:first-child.active {
-  background: #def1e8;
+  background: #dee6f1;
   color: var(--green);
 }
 .removeQuickSpeaker {
   padding: 4px 8px 4px 4px;
-  color: #84908b;
+  color: #848990;
   font-size: 15px;
 }
 .newPersonRow {
@@ -325,15 +325,15 @@
   max-height: 220px;
   padding: 10px 14px 12px;
   overflow: auto;
-  background: #fafcfb;
+  background: #fafbfc;
 }
 .dialogueEmpty {
   display: flex;
   flex-direction: column;
   gap: 4px;
   padding: 22px;
-  border: 1px dashed #c9d6d0;
-  border-radius: 9px;
+  border: 1px dashed #c9cfd6;
+  border-radius: 3px;
   color: #75817c;
   font-size: 11px;
   text-align: center;
@@ -343,8 +343,8 @@
   grid-template-columns: 28px minmax(0, 1fr) auto;
   gap: 10px;
   padding: 9px;
-  border: 1px solid #dbe3df;
-  border-radius: 10px;
+  border: 1px solid #dbdee3;
+  border-radius: 3px;
   background: #fff;
 }
 .dialogueEntryNumber {
@@ -352,8 +352,8 @@
   place-items: center;
   width: 27px;
   height: 27px;
-  border-radius: 7px;
-  background: #e4f2ec;
+  border-radius: 3px;
+  background: #e4eaf2;
   color: var(--green);
   font-size: 10px;
   font-weight: 900;
@@ -364,21 +364,21 @@
   gap: 8px;
 }
 .dialogueEntryHead strong {
-  color: #1c493b;
+  color: #1b2f4a;
   font-size: 12px;
 }
 .dialogueEntryHead span {
   padding: 3px 7px;
   border-radius: 99px;
-  background: #eef2f0;
-  color: #687570;
+  background: #eef0f2;
+  color: #686e75;
   font-size: 8px;
   font-weight: 800;
   text-transform: uppercase;
 }
 .dialogueEntryContent p {
   margin: 5px 0 0;
-  color: #3c4944;
+  color: #3c4249;
   font-size: 12px;
   line-height: 1.55;
   white-space: pre-wrap;
@@ -391,10 +391,10 @@
 .dialogueEntryActions button {
   width: 27px;
   height: 27px;
-  border: 1px solid #d9e1dd;
-  border-radius: 6px;
+  border: 1px solid #d9dce1;
+  border-radius: 3px;
   background: #fff;
-  color: #5e6d67;
+  color: #5e646d;
   font-size: 12px;
 }
 .dialogueEntryActions button:disabled {
@@ -407,8 +407,8 @@
 .attachmentPanel {
   margin-top: 20px;
   overflow: hidden;
-  border: 1px solid #d6e0db;
-  border-radius: 12px;
+  border: 1px solid #d6dae0;
+  border-radius: 4px;
   background: #fff;
 }
 .attachmentHead {
@@ -417,16 +417,16 @@
   justify-content: space-between;
   gap: 20px;
   padding: 14px 16px;
-  border-bottom: 1px solid #e0e7e3;
-  background: #f7faf8;
+  border-bottom: 1px solid #e0e3e7;
+  background: #f7f8fa;
 }
 .attachmentHead h3 {
   margin: 4px 0 3px;
-  color: #25483d;
+  color: #243449;
   font-size: 15px;
 }
 .attachmentHead small {
-  color: #71807a;
+  color: #717780;
   font-size: 9px;
 }
 .attachmentUpload {
@@ -455,23 +455,23 @@
   align-items: center;
   gap: 10px;
   padding: 8px;
-  border: 1px solid #e0e7e3;
-  border-radius: 9px;
+  border: 1px solid #e0e3e7;
+  border-radius: 3px;
 }
 .attachmentItem img,
 .attachmentIcon {
   width: 42px;
   height: 42px;
-  border-radius: 7px;
+  border-radius: 3px;
 }
 .attachmentItem img {
   object-fit: cover;
-  background: #eef3f0;
+  background: #eef0f3;
 }
 .attachmentIcon {
   display: grid;
   place-items: center;
-  background: #e8f2ee;
+  background: #e8ecf2;
   color: var(--green);
   font-size: 9px;
   font-weight: 900;
@@ -484,7 +484,7 @@
 }
 .attachmentItem strong {
   overflow: hidden;
-  color: #34473f;
+  color: #343c47;
   font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -499,7 +499,7 @@
   flex-direction: row !important;
   align-items: center;
   gap: 6px !important;
-  color: #496158 !important;
+  color: #485362 !important;
   font-size: 9px !important;
   font-weight: 750 !important;
   letter-spacing: normal !important;
@@ -512,15 +512,15 @@
   accent-color: var(--green);
 }
 .newSessionButton {
-  border-color: #8eb9a8;
-  background: #edf7f2;
+  border-color: #8da0ba;
+  background: #edf1f7;
   color: var(--green);
   font-weight: 850;
 }
 .newSessionButton:hover,
 .newSessionButton:focus-visible {
   border-color: var(--green);
-  background: #dff1e9;
+  background: #dfe7f1;
 }
 .newSessionButton:disabled {
   cursor: wait;
@@ -535,7 +535,7 @@
   width: 30px;
   height: 30px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 3px;
   background: #fff3f2;
   color: #984942;
   font-size: 18px;
@@ -549,22 +549,22 @@
   border: 1px solid var(--line);
   border-bottom: 0;
   border-radius: 10px 10px 0 0;
-  background: #f5f8f6;
+  background: #f5f6f8;
 }
 .noteToolbar button {
   min-width: 32px;
   height: 31px;
   padding: 0 8px;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: 3px;
   background: transparent;
-  color: #34443e;
+  color: #343b44;
   font-size: 12px;
   font-weight: 700;
 }
 .noteToolbar button:hover,
 .noteToolbar button:focus-visible {
-  border-color: #bdd8cd;
+  border-color: #bcc9d9;
   background: #fff;
   color: var(--green);
   outline: none;
@@ -582,7 +582,7 @@
   width: 1px;
   height: 22px;
   margin: 0 3px;
-  background: #d5ded9;
+  background: #d5d9de;
 }
 .notesEditor {
   min-height: 285px;
@@ -590,7 +590,7 @@
   overflow: auto;
   border: 1px solid var(--line);
   border-radius: 0 0 10px 10px;
-  background: #fbfcfb;
+  background: #fbfbfc;
   color: var(--ink);
   font-size: 14px;
   font-weight: 400;
@@ -599,8 +599,8 @@
   outline: none;
 }
 .notesEditor:focus {
-  border-color: #5b9e86;
-  box-shadow: 0 0 0 3px #dff1ea;
+  border-color: #5978a0;
+  box-shadow: 0 0 0 3px #dfe7f1;
 }
 .notesEditor:empty::before {
   content: attr(data-placeholder);
@@ -617,9 +617,9 @@
 .discussionNotes blockquote {
   margin: 12px 0;
   padding: 8px 12px;
-  border-left: 3px solid #79aa97;
-  background: #f0f6f3;
-  color: #44564f;
+  border-left: 3px solid #788eab;
+  background: #f0f3f6;
+  color: #444c56;
 }
 .notesEditor ul,
 .notesEditor ol,
@@ -638,28 +638,28 @@
 .dialogueAutoHint {
   margin-top: 8px;
   padding: 9px 11px;
-  border: 1px solid #cae0d6;
-  border-radius: 8px;
-  background: #f0f7f4;
-  color: #53645d;
+  border: 1px solid #c9d3e1;
+  border-radius: 3px;
+  background: #f0f3f7;
+  color: #535a64;
   font-size: 10px;
   font-weight: 500;
   line-height: 1.5;
   letter-spacing: normal;
 }
 .dialogueAutoHint strong {
-  color: #1d654f;
+  color: #1f4e8c;
 }
 .dialogueAutoHint code {
-  color: #264d40;
+  color: #25374e;
   font-family: inherit;
   font-weight: 750;
 }
 .extraNotesPanel {
   margin-top: 22px;
   overflow: hidden;
-  border: 1px solid #cfdcd6;
-  border-radius: 12px;
+  border: 1px solid #cfd5dc;
+  border-radius: 4px;
   background: #fff;
 }
 .extraNotesToggle {
@@ -670,8 +670,8 @@
   gap: 16px;
   padding: 13px 15px;
   border: 0;
-  background: #eef6f2;
-  color: #234a3e;
+  background: #eef1f6;
+  color: #22344b;
   text-align: left;
 }
 .extraNotesToggle > span:first-child {
@@ -680,7 +680,7 @@
   gap: 3px;
 }
 .extraNotesToggle small {
-  color: #568071;
+  color: #556881;
   font-size: 8px;
   font-weight: 850;
   letter-spacing: 0.12em;
@@ -689,7 +689,7 @@
   font-size: 13px;
 }
 .extraNotesToggleMeta {
-  color: #587168;
+  color: #576372;
   font-size: 9px;
   font-weight: 800;
   white-space: nowrap;
@@ -706,7 +706,7 @@
 .extraNotesPrintHint {
   display: block;
   margin-top: 8px;
-  color: #65766f;
+  color: #656c76;
   font-size: 9px;
 }
 .voteGrid {
@@ -717,10 +717,10 @@
   color: #465a70;
 }
 .paper .agendaDescription {
-  background: #f0f6f3;
-  border-left: 3px solid #6ba58f;
+  background: #f0f3f6;
+  border-left: 3px solid #6a84a6;
   padding: 10px 13px;
-  color: #44564f;
+  color: #444c56;
 }
 .paper .discussionNotes {
   white-space: normal;
@@ -732,8 +732,8 @@
 .paper .protocolDialogue {
   margin: 0;
   padding: 5px 0 5px 9px;
-  border-bottom: 1px solid #e5ebe8;
-  border-left: 2px solid #79a491;
+  border-bottom: 1px solid #e5e8eb;
+  border-left: 2px solid #788ba5;
   line-height: 1.4;
 }
 .paper .protocolDialogue:last-child {
@@ -748,15 +748,15 @@
   margin-right: 6px;
   padding: 1px 5px;
   border-radius: 3px;
-  background: #edf3f0;
-  color: #5a6c65;
+  background: #edf0f3;
+  color: #5a626c;
   font-size: 8px;
   font-weight: 800;
   text-transform: uppercase;
   vertical-align: 1px;
 }
 .paper .protocolAttachments {
-  background: #fbfcfb;
+  background: #fbfbfc;
 }
 .paper .protocolImageAttachment {
   display: inline-block;
@@ -768,31 +768,31 @@
   display: block;
   width: 100%;
   max-height: 210px;
-  border: 1px solid #d8e0dc;
-  border-radius: 5px;
+  border: 1px solid #d8dbe0;
+  border-radius: 3px;
   object-fit: contain;
 }
 .paper .protocolImageAttachment figcaption {
   margin-top: 4px;
-  color: #66736e;
+  color: #666c73;
   font-size: 9px;
 }
 .paper .protocolPdfAttachment {
   margin: 9px 0;
   overflow: hidden;
-  border: 1px solid #d8e2dd;
-  border-radius: 7px;
+  border: 1px solid #d8dce2;
+  border-radius: 3px;
 }
 .paper .protocolAttachmentTitle {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 8px 10px;
-  background: #edf4f1;
+  background: #edf0f4;
   font-size: 10px;
 }
 .paper .protocolAttachmentTitle span {
-  color: #64746e;
+  color: #646b74;
   font-size: 9px;
 }
 .paper .pdfViewer object {
@@ -817,8 +817,8 @@
 .paper .protocolFileAttachment {
   margin: 4px 0;
   padding: 5px 8px;
-  border-left: 2px solid #789d8f;
-  background: #f2f6f4;
+  border-left: 2px solid #77889e;
+  background: #f2f4f6;
   font-size: 10px;
 }
 .paper .protocolFileAttachment a {
@@ -826,17 +826,17 @@
   font-weight: 750;
 }
 .paper .protocolFileAttachment span {
-  color: #6f7b76;
+  color: #6f747b;
 }
 .paper .protocolFileAttachment .attachmentPrintNote {
   color: #7c5d22;
 }
 .paper .extraNotesBlock {
   padding: 13px 15px;
-  border: 1px solid #dbe4e0;
-  border-left: 4px solid #6f9e8d;
-  border-radius: 8px;
-  background: #f7faf8;
+  border: 1px solid #dbdfe4;
+  border-left: 4px solid #6e839f;
+  border-radius: 3px;
+  background: #f7f8fa;
   font-size: 12px;
   line-height: 1.6;
 }
@@ -847,8 +847,8 @@
 .paper .extraNotesBlock blockquote {
   margin: 9px 0;
   padding: 7px 10px;
-  border-left: 3px solid #7da595;
-  background: #edf4f1;
+  border-left: 3px solid #7c8ea6;
+  background: #edf0f4;
 }
 .archivePage {
   padding: 36px;
@@ -886,7 +886,7 @@
   width: 100%;
   border: 1px solid var(--line);
   background: white;
-  border-radius: 13px;
+  border-radius: 4px;
   padding: 17px 18px;
   text-align: left;
   color: var(--ink);
@@ -899,7 +899,7 @@
   gap: 3px;
   min-width: 78px;
   border: 1px solid #e4c9c6;
-  border-radius: 12px;
+  border-radius: 4px;
   background: #fff7f6;
   color: #913f39;
   font-size: 10px;
@@ -915,8 +915,8 @@
   font-size: 18px;
 }
 .archiveRow:hover {
-  border-color: #8bb8a7;
-  box-shadow: 0 7px 24px #1c503d12;
+  border-color: #8a9eb9;
+  box-shadow: 0 7px 24px #1b325112;
 }
 .archiveRow div {
   display: flex;
@@ -934,8 +934,8 @@
 }
 .emptyState {
   background: #fff;
-  border: 1px dashed #b9c8c1;
-  border-radius: 14px;
+  border: 1px dashed #b9bfc8;
+  border-radius: 4px;
   padding: 55px;
   text-align: center;
 }
@@ -947,19 +947,19 @@
   padding: 34px;
   display: grid;
   place-items: center;
-  background: radial-gradient(circle at 15% 10%, #285348, #0b2822 58%);
+  background: radial-gradient(circle at 15% 10%, #273a54, #0a1729 58%);
 }
 .registerCard {
   width: min(1040px, 100%);
   display: grid;
   grid-template-columns: 0.8fr 1.2fr;
   background: #fff;
-  border-radius: 25px;
+  border-radius: 4px;
   overflow: hidden;
   box-shadow: 0 30px 100px #0007;
 }
 .registerIntro {
-  background: #123a30;
+  background: #11233b;
   color: #fff;
   padding: 48px;
   display: flex;
@@ -973,14 +973,14 @@
   margin: 14px 0;
 }
 .registerIntro > p:last-of-type {
-  color: #bad0c8;
+  color: #b9c3d1;
   line-height: 1.65;
 }
 .accountInfo {
   margin-top: 35px;
-  border: 1px solid #36685a;
-  background: #18463a;
-  border-radius: 12px;
+  border: 1px solid #354b69;
+  background: #172c47;
+  border-radius: 4px;
   padding: 14px;
   display: flex;
   flex-direction: column;
@@ -988,7 +988,7 @@
 }
 .accountInfo b {
   font-size: 11px;
-  color: #8de1be;
+  color: #8bb1e3;
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
@@ -1019,22 +1019,22 @@
   gap: 6px;
   font-size: 11px;
   font-weight: 800;
-  color: #56635f;
+  color: #565c63;
 }
 .formGrid input {
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: 3px;
   padding: 11px 12px;
   outline: none;
-  background: #fbfcfb;
+  background: #fbfbfc;
 }
 .formGrid input:focus {
-  border-color: #5b9e86;
-  box-shadow: 0 0 0 3px #dff1ea;
+  border-color: #5978a0;
+  box-shadow: 0 0 0 3px #dfe7f1;
 }
 .formGrid input[readonly] {
-  color: #71807b;
-  background: #f0f3f1;
+  color: #717780;
+  background: #f0f1f3;
 }
 .span2 {
   grid-column: 1/-1;
@@ -1043,8 +1043,8 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  background: #edf7f2;
-  border-radius: 10px;
+  background: #edf1f7;
+  border-radius: 3px;
   padding: 13px;
   margin-top: 18px;
 }
@@ -1054,7 +1054,7 @@
 }
 .passwordNotice span {
   font-size: 11px;
-  color: #62736c;
+  color: #626973;
   line-height: 1.45;
 }
 .formError {
@@ -1074,9 +1074,9 @@
   align-items: center;
   gap: 10px;
   padding: 11px;
-  border: 1px solid #bdd8cd;
-  border-radius: 10px;
-  background: #edf7f2;
+  border: 1px solid #bcc9d9;
+  border-radius: 3px;
+  background: #edf1f7;
   color: var(--green);
 }
 .detailsPanel .specialSessionToggle input {
@@ -1119,8 +1119,8 @@
   align-items: center;
   margin-top: 10px;
   padding: 11px 12px;
-  border-radius: 10px;
-  background: #e8f4ef;
+  border-radius: 3px;
+  background: #e8edf4;
   color: var(--green);
   font-size: 12px;
   font-weight: 800;
@@ -1135,10 +1135,10 @@
   gap: 8px;
 }
 .lateArrivalHead button {
-  border: 1px solid #bdd8cd;
-  background: #edf7f2;
+  border: 1px solid #bcc9d9;
+  background: #edf1f7;
   color: var(--green);
-  border-radius: 7px;
+  border-radius: 3px;
   padding: 6px 8px;
   font-size: 10px;
   font-weight: 800;
@@ -1153,8 +1153,8 @@
   gap: 7px;
   align-items: end;
   padding: 8px;
-  border-radius: 10px;
-  background: #f5f8f6;
+  border-radius: 3px;
+  background: #f5f6f8;
 }
 .lateArrivalRow label {
   margin: 0;
@@ -1182,14 +1182,14 @@
 .minutesVoteResult {
   margin: 10px 0 0;
   padding: 9px;
-  border-radius: 8px;
-  background: #f5f7f6;
+  border-radius: 3px;
+  background: #f5f6f7;
   color: var(--muted);
   font-size: 10px;
   line-height: 1.4;
 }
 .minutesVoteResult.accepted {
-  background: #e8f4ef;
+  background: #e8edf4;
   color: var(--green);
   font-weight: 700;
 }
@@ -1211,8 +1211,8 @@
   width: 52px;
   height: 52px;
   margin: 0 auto;
-  border: 1px solid #4b7569;
-  background: #17473a;
+  border: 1px solid #4a5d76;
+  background: #162c48;
   color: #fff;
   font-size: 21px;
 }
@@ -1276,9 +1276,9 @@
   gap: 9px;
   padding: 8px 10px 14px;
   border: 0;
-  border-bottom: 3px solid #dfe5e1;
+  border-bottom: 3px solid #dfe2e5;
   background: transparent;
-  color: #66736e;
+  color: #666c73;
   font-size: 12px;
 }
 .meetingStepper button span {
@@ -1286,19 +1286,19 @@
   place-items: center;
   width: 27px;
   height: 27px;
-  border: 1px solid #bdc8c3;
+  border: 1px solid #bdc2c8;
   border-radius: 50%;
   background: #fff;
   font-weight: 800;
 }
 .meetingStepper button.active {
-  border-color: #209464;
-  color: #14724e;
+  border-color: #1d5297;
+  color: #123c74;
   font-weight: 800;
 }
 .meetingStepper button.active span {
-  border-color: #209464;
-  background: #209464;
+  border-color: #1d5297;
+  background: #1d5297;
   color: #fff;
 }
 .meetingGrid {
@@ -1306,7 +1306,7 @@
   gap: 12px;
   min-height: calc(100vh - 173px);
   padding: 12px;
-  background: #f4f6f5;
+  background: #f4f5f6;
 }
 .meetingGrid.agendaClosed {
   grid-template-columns: minmax(0, 1fr) 300px;
@@ -1321,8 +1321,8 @@
 .editorPanel,
 .assistantPanel {
   border: 1px solid var(--line);
-  border-radius: 12px;
-  box-shadow: 0 5px 18px #273d3408;
+  border-radius: 4px;
+  box-shadow: 0 5px 18px #26303e08;
 }
 .agendaPanel {
   padding: 16px 10px;
@@ -1337,7 +1337,7 @@
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--line);
-  background: #f8faf9;
+  background: #f8f9fa;
 }
 .topDescription .descriptionToggle {
   display: flex;
@@ -1347,7 +1347,7 @@
   padding: 13px 15px;
   border: 0;
   background: transparent;
-  color: #40504a;
+  color: #404750;
   font-size: 11px;
   font-weight: 800;
   text-align: left;
@@ -1369,28 +1369,28 @@
   margin-top: 16px;
   padding: 10px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 4px;
   background: #fffffff2;
-  box-shadow: 0 8px 28px #1d43351b;
+  box-shadow: 0 8px 28px #1c2d441b;
   backdrop-filter: blur(8px);
   z-index: 2;
 }
 .quickActions button {
   min-height: 42px;
-  border: 1px solid #d6dfda;
-  border-radius: 8px;
+  border: 1px solid #d6dadf;
+  border-radius: 3px;
   background: #fff;
-  color: #30403a;
+  color: #303740;
   font-size: 11px;
   font-weight: 800;
 }
 .quickActions button:hover {
-  border-color: #70ad95;
+  border-color: #6e8aaf;
   color: var(--green);
 }
 .quickActions button span {
   margin-right: 4px;
-  color: #168054;
+  color: #134483;
   font-size: 17px;
 }
 .assistantPanel {
@@ -1413,13 +1413,13 @@
   width: 28px;
   height: 28px;
   border: 0;
-  border-radius: 7px;
-  background: #f0f4f2;
-  color: #4d5c57;
+  border-radius: 3px;
+  background: #f0f2f4;
+  color: #4d535c;
 }
 .assistantProgress {
   margin-top: 20px;
-  color: #55625d;
+  color: #555b62;
   font-size: 10px;
 }
 .assistantProgress i {
@@ -1428,13 +1428,13 @@
   margin-top: 9px;
   overflow: hidden;
   border-radius: 99px;
-  background: #e5eae7;
+  background: #e5e7ea;
 }
 .assistantProgress i b {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: #209464;
+  background: #1d5297;
 }
 .assistantChecks {
   display: grid;
@@ -1448,15 +1448,15 @@
   align-items: center;
   width: 100%;
   padding: 11px;
-  border: 1px solid #d6dfda;
-  border-radius: 10px;
+  border: 1px solid #d6dadf;
+  border-radius: 3px;
   background: #fff;
-  color: #293a34;
+  color: #29303a;
   text-align: left;
 }
 .assistantChecks button.done {
-  border-color: #9ed0bb;
-  background: #f5fbf8;
+  border-color: #9db3d1;
+  background: #f5f8fb;
 }
 .assistantChecks button.warning {
   border-color: #e7c37f;
@@ -1468,7 +1468,7 @@
   width: 27px;
   height: 27px;
   border-radius: 50%;
-  background: #209464;
+  background: #1d5297;
   color: #fff;
   font-weight: 900;
 }
@@ -1484,33 +1484,33 @@
   font-size: 10px;
 }
 .assistantChecks button small {
-  color: #73807b;
+  color: #737980;
   font-size: 9px;
 }
 .assistantChecks button > strong {
-  color: #84918c;
+  color: #848a91;
   font-size: 18px;
 }
 .assistantClose {
   margin-top: auto;
   padding: 9px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 3px;
   background: #fff;
-  color: #52605b;
+  color: #525860;
   font-size: 10px;
   font-weight: 750;
 }
 .assistantPrivacy {
   margin: 12px 0 0;
-  color: #27805d;
+  color: #254d82;
   font-size: 9px;
   text-align: center;
 }
 .assistantOpenButton {
   min-height: 180px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 3px;
   background: #fff;
   color: var(--green);
   font-size: 10px;
@@ -1534,7 +1534,7 @@
 }
 .paper .documentEyebrow {
   margin: 0;
-  color: #547169;
+  color: #536072;
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.12em;
@@ -1552,13 +1552,13 @@
   margin: 12px 0 0;
   padding: 0;
   border: 0;
-  color: #153d33;
+  color: #14263e;
   font-size: 29px;
   line-height: 1.15;
 }
 .paper .documentDate {
   margin: 10px 0 0;
-  color: #587068;
+  color: #576271;
   font-size: 12px;
 }
 .paper .overview {
@@ -1570,13 +1570,13 @@
 .paper .overviewCard,
 .paper .topBlock {
   overflow: hidden;
-  border: 1px solid #cbd8d3;
-  border-radius: 9px;
+  border: 1px solid #cbd1d8;
+  border-radius: 3px;
 }
 .paper .overviewCard h2 {
   margin: 0;
   padding: 9px 12px;
-  background: #edf4f1;
+  background: #edf0f4;
   font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1589,14 +1589,14 @@
   grid-template-columns: 42% 58%;
   gap: 8px;
   padding: 6px 0;
-  border-bottom: 1px solid #edf1ef;
+  border-bottom: 1px solid #edeff1;
   font-size: 11px;
 }
 .paper .metaRow:last-child {
   border-bottom: 0;
 }
 .paper .metaRow b {
-  color: #52645e;
+  color: #525a64;
 }
 .paper .protocolSection,
 .paper .topBlock {
@@ -1608,7 +1608,7 @@
   align-items: start;
   gap: 11px;
   padding-bottom: 9px;
-  border-bottom: 1px solid #bfcfc9;
+  border-bottom: 1px solid #bfc6cf;
 }
 .paper .openingSection .sectionHeading {
   grid-template-columns: 48px 1fr;
@@ -1617,7 +1617,7 @@
   display: grid;
   place-items: center;
   min-height: 30px;
-  border-radius: 6px;
+  border-radius: 3px;
   background: var(--green);
   color: #fff;
   font-size: 10px;
@@ -1632,7 +1632,7 @@
   position: relative;
   margin: 0;
   padding: 10px 10px 10px 29px;
-  border-bottom: 1px solid #edf1ef;
+  border-bottom: 1px solid #edeff1;
   font-size: 12px;
 }
 .paper .statementList p::before {
@@ -1643,23 +1643,23 @@
   font-weight: 900;
 }
 .paper .quorumStatement {
-  background: #f1f7f4;
+  background: #f1f4f7;
 }
 .paper .legalNotice,
 .paper .subSection {
   margin-top: 12px;
   padding: 13px 15px;
-  border: 1px solid #dce5e1;
-  border-radius: 8px;
+  border: 1px solid #dce0e5;
+  border-radius: 3px;
   font-size: 12px;
 }
 .paper .legalNotice {
-  border-left: 4px solid #779c8e;
-  background: #f7f9f8;
+  border-left: 4px solid #76879d;
+  background: #f7f8f9;
 }
 .paper .contentLabel {
   margin-bottom: 7px;
-  color: #466158;
+  color: #455262;
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -1690,7 +1690,7 @@
 .paper .topNumber {
   padding: 5px 8px;
   border: 1px solid #ffffff66;
-  border-radius: 6px;
+  border-radius: 3px;
   font-size: 10px;
   font-weight: 800;
   white-space: nowrap;
@@ -1702,21 +1702,21 @@
 }
 .paper .contentBlock {
   padding: 14px 15px;
-  border-top: 1px solid #dfe7e3;
+  border-top: 1px solid #dfe2e7;
   font-size: 12px;
 }
 .paper .descriptionBlock {
-  background: #f3f7f5;
+  background: #f3f5f7;
 }
 .paper .discussionBlock {
   min-height: 72px;
 }
 .paper .decisionBlock {
   border-left: 4px solid var(--green);
-  background: #edf6f2;
+  background: #edf1f6;
 }
 .paper .voteBlock {
-  background: #fafbfa;
+  background: #fafafb;
 }
 .paper .voteStats {
   display: grid;
@@ -1732,18 +1732,18 @@
   align-items: center;
   gap: 7px;
   padding: 8px 9px;
-  border: 1px solid #dfe5e2;
-  border-radius: 7px;
+  border: 1px solid #dfe2e5;
+  border-radius: 3px;
 }
 .paper .voteStat strong {
   font-size: 18px;
 }
 .paper .voteStat span {
-  color: #52615c;
+  color: #525861;
   font-size: 9px;
 }
 .paper .voteYes {
-  border-left: 4px solid #25835f;
+  border-left: 4px solid #234d85;
 }
 .paper .voteNo {
   border-left: 4px solid #ad5148;
@@ -1757,13 +1757,13 @@
 .paper .voteOutcome {
   margin: 10px 0 0;
   padding: 9px 10px;
-  border-radius: 6px;
+  border-radius: 3px;
   font-size: 12px;
   font-weight: 800;
 }
 .paper .voteAccepted {
-  background: #e6f3ed;
-  color: #185c44;
+  background: #e6ecf3;
+  color: #16355e;
 }
 .paper .voteRejected {
   background: #f7e9e7;
@@ -1777,7 +1777,7 @@
 }
 .paper .signature {
   padding-top: 38px;
-  border-bottom: 1px solid #283630;
+  border-bottom: 1px solid #282e36;
 }
 .paper .signatureName,
 .paper .signatureRole {
@@ -1788,13 +1788,13 @@
 }
 .paper .signatureRole {
   padding: 7px 0 0;
-  color: #53625d;
+  color: #535962;
   font-size: 10px;
 }
 .paper .documentFooter {
   margin-top: 36px;
   padding-top: 9px;
-  border-top: 1px solid #d7dfdc;
+  border-top: 1px solid #d7dadf;
   color: #7a8581;
   font-size: 9px;
   text-align: center;
@@ -2042,13 +2042,13 @@
 .assistantAfter {
   margin-top: 24px;
   padding-top: 14px;
-  border-top: 1px solid #e1e7e4;
-  color: #55625d;
+  border-top: 1px solid #e1e4e7;
+  color: #555b62;
   font-size: 10px;
 }
 .assistantAfter h3 {
   margin: 0 0 4px;
-  color: #293a34;
+  color: #29303a;
   font-size: 11px;
 }
 .quorumStatus {
@@ -2057,16 +2057,16 @@
   gap: 3px;
   margin: 10px 0 0;
   padding: 10px 12px;
-  border: 1px solid #d6dfda;
+  border: 1px solid #d6dadf;
   border-left-width: 4px;
-  border-radius: 10px;
-  background: #f5f7f6;
-  color: #3c4a45;
+  border-radius: 3px;
+  background: #f5f6f7;
+  color: #3c424a;
   font-size: 12px;
   font-weight: 700;
 }
 .quorumStatus b {
-  color: #66736e;
+  color: #666c73;
   font-size: 9px;
   letter-spacing: .06em;
   text-transform: uppercase;
@@ -2077,9 +2077,9 @@
   font-weight: 600;
 }
 .quorum-gegeben {
-  border-color: #9ed0bb;
-  background: #f0f8f4;
-  color: #185c44;
+  border-color: #9db3d1;
+  background: #f0f3f8;
+  color: #16355e;
 }
 .quorum-fehlt {
   border-color: #e0aaa4;
@@ -2097,13 +2097,13 @@
   margin: 14px 0 0;
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 3px;
 }
 .extractChoice legend {
   padding: 0 4px;
   font-size: 11px;
   font-weight: 800;
-  color: #5c6964;
+  color: #5c6269;
 }
 .modal .extractChoice label,
 .modal .extractDiscussion {
@@ -2123,9 +2123,9 @@
 .assistantPseudonym {
   margin-top: 16px;
   padding: 9px;
-  border: 1px solid #bdd8cd;
-  border-radius: 8px;
-  background: #edf7f2;
+  border: 1px solid #bcc9d9;
+  border-radius: 3px;
+  background: #edf1f7;
   color: var(--green);
   font-weight: 700;
 }
@@ -2140,7 +2140,7 @@
 .pseudoAdd input {
   padding: 7px 9px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 3px;
   font: inherit;
   font-size: 13px;
 }

@@ -65,6 +65,10 @@ Die Regeldatei „00 Regeln für den KI-Agenten.md“ ist in der App bearbeitbar
 
 Fristen berechnet der Agent nie; er zitiert sie nur mit Quelle. Bei Fristfragen erscheint ein Hinweis, und Daten in einer Antwort, die in keiner Quelle stehen, werden markiert. Jede Modellantwort ist als Entwurf gekennzeichnet.
 
+## Erscheinungsbild
+
+Designrichtung „Amtlich ruhig“: Weiß, Dunkelblau (`#13294b`, `#1f4e8c`), schmale Linien und fast eckige Formen. Grün kennzeichnet nur noch Erledigtes, Angenommenes und die gegebene Beschlussfähigkeit. Die App nutzt ausschließlich Schriften, die Windows mitbringt (Segoe UI); es werden keine Schriften aus dem Internet geladen. Die Farben stehen gesammelt in `app/theme.css`.
+
 ## Entwicklung
 
 ```bash
