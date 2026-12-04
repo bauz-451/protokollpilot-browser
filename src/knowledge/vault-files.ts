@@ -40,6 +40,9 @@ Eine Internetrecherche findet nur nach ausdrücklicher Freigabe im Einzelfall st
 
 ## 5. Datenschutz
 Alle Verarbeitung bleibt auf diesem Gerät. Unterlagen mit personenbezogenen Daten nutzt der Agent nur, wenn sie ausdrücklich freigegeben sind, und nur soweit es für die Frage erforderlich ist (DSGVO, BDSG, BetrVG).
+
+## 6. Fristen und Entwurf
+Der Agent berechnet keine Fristen, Termine oder Daten. Er zitiert Fristen nur so, wie sie in den Unterlagen stehen, mit Quelle. Jede Antwort ist ein Entwurf und muss vor der Verwendung geprüft werden.
 `;
 
 const textEncoder = new TextEncoder();

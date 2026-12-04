@@ -16,6 +16,10 @@ export type ChatEntry = {
   text: string;
   sources: ChatSource[];
   unbelegt?: number;
+  /** Fristfrage: Der Agent zitiert Fristen nur und berechnet sie nicht. */
+  frist?: boolean;
+  /** Daten in der Antwort, die in keiner Quelle stehen. */
+  datumUnbelegt?: string[];
   model?: string;
   /** Vom Nutzer freigegebene Internetsuche (Suchbegriff), Regel 4. */
   internet?: { query: string; at: string };
