@@ -25,6 +25,7 @@ import { type NameMap, alias, findNameCandidates, plainText, replaceNames } from
 import { type Formalities, emptyFormalities, formalityChecks, normalizeFormalities } from "./formalities";
 import { CONFIDENTIAL_LABEL, confidentialWarning } from "./confidential";
 import { closingIssues, isValidTime } from "./closing-check";
+import { UNDO_SECONDS, removeTopQuestion } from "./top-removal";
 
 type Vote = {
   yes: number;
@@ -434,6 +435,8 @@ export default function Home() {
   const [locked, setLocked] = useState(false);
   const [hasVault, setHasVault] = useState(false);
   const [notice, setNotice] = useState("");
+  const [removedTop, setRemovedTop] = useState<{ sessionId: string; number: string; title: string } | null>(null);
+  const removedTopRef = useRef<{ sessionId: string; top: AgendaItem; index: number; timer: number } | null>(null);
   const [showVote, setShowVote] = useState(false);
   const [showHandwriting, setShowHandwriting] = useState(false);
   const [ocrText, setOcrText] = useState("");
@@ -1209,17 +1212,45 @@ export default function Home() {
     }));
     setActive(session.agenda.length);
   }
-  async function removeTop(idx: number) {
-    if (session.agenda.length === 1) return;
-    const removedTop = session.agenda[idx];
+  async function deleteTopAttachments(sessionId: string, top: AgendaItem) {
     await Promise.allSettled(
-      (removedTop.attachments || []).map((attachment) =>
+      (top.attachments || []).map((attachment) =>
         fetch(
-          `/api/attachments?sessionId=${encodeURIComponent(session.id)}&topId=${encodeURIComponent(removedTop.id)}&id=${encodeURIComponent(attachment.id)}`,
+          `/api/attachments?sessionId=${encodeURIComponent(sessionId)}&topId=${encodeURIComponent(top.id)}&id=${encodeURIComponent(attachment.id)}`,
           { method: "DELETE" },
         ),
       ),
     );
+  }
+  function finalizeRemovedTop() {
+    const pending = removedTopRef.current;
+    if (!pending) return;
+    removedTopRef.current = null;
+    window.clearTimeout(pending.timer);
+    setRemovedTop(null);
+    void deleteTopAttachments(pending.sessionId, pending.top);
+  }
+  function removeTop(idx: number) {
+    if (session.agenda.length === 1) return;
+    const top = session.agenda[idx];
+    const question = removeTopQuestion({
+      number: top.number,
+      title: top.title,
+      hasNotes: noteTextLength(top.notes) > 0 || (top.dialogue || []).length > 0,
+      hasDecision: Boolean(top.decision.trim()),
+      hasVote: Boolean(top.vote),
+      attachments: (top.attachments || []).length,
+    });
+    if (!window.confirm(question)) return;
+    finalizeRemovedTop();
+    const pending = {
+      sessionId: session.id,
+      top,
+      index: idx,
+      timer: window.setTimeout(finalizeRemovedTop, UNDO_SECONDS * 1000),
+    };
+    removedTopRef.current = pending;
+    setRemovedTop({ sessionId: session.id, number: top.number, title: top.title });
     setSession((s) => ({
       ...s,
       agenda: s.agenda
@@ -1227,6 +1258,20 @@ export default function Home() {
         .map((a, i) => ({ ...a, number: String(i + 1) })),
     }));
     setActive(Math.max(0, idx - 1));
+  }
+  function undoRemoveTop() {
+    const pending = removedTopRef.current;
+    if (!pending) return;
+    removedTopRef.current = null;
+    window.clearTimeout(pending.timer);
+    setRemovedTop(null);
+    if (latestSessionRef.current.id !== pending.sessionId) return;
+    setSession((s) => {
+      const agenda = [...s.agenda];
+      agenda.splice(Math.min(pending.index, agenda.length), 0, pending.top);
+      return { ...s, agenda: agenda.map((a, i) => ({ ...a, number: String(i + 1) })) };
+    });
+    setActive(Math.min(pending.index, session.agenda.length));
   }
 
   async function importAgenda(file: File) {
@@ -2184,6 +2229,12 @@ export default function Home() {
   return (
     <main inert={transitionBusy} aria-busy={transitionBusy} className={`appShell ${menuOpen ? "" : "menuClosed"}`}>
       <div className="operationNotice" role="status">{notice}{autoSaveState === "fehler" && <><button onClick={downloadUnsaved}>Eingaben herunterladen</button><button onClick={() => void openProtocol(session.id)}>Aktuellen Stand laden</button></>}</div>
+      {removedTop && removedTop.sessionId === session.id && (
+        <div className="undoBar" role="status">
+          <span>TOP {removedTop.number}{removedTop.title.trim() ? ` – ${removedTop.title.trim()}` : ""} entfernt.</span>
+          <button type="button" onClick={undoRemoveTop}>Rückgängig</button>
+        </div>
+      )}
       {transitionBusy && <div className="busyOverlay" role="status">Bitte warten – Änderungen werden gesichert …</div>}
       {pendingImport && <dialog ref={importDialog} className="importDialog" onCancel={() => setPendingImport(null)} aria-label="Tagesordnung importieren">
         <h2>{pendingImport.agenda.length} TOPs importieren</h2><p>Wie möchtest du die Tagesordnung übernehmen?</p>

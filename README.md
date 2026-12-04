@@ -96,3 +96,7 @@ Eine neue Sitzung startet ohne vorausgefüllte Angaben, die im Protokoll als Tat
 ## Abschluss mit Prüfung
 
 „Sitzung abschließen“ öffnet zuerst ein Fenster mit den noch offenen Punkten der ganzen Sitzung (Beschlussfähigkeit, Einladung, Vorsitz, Protokollführung, TOPs ohne Notizen, Beschluss ohne Abstimmung und umgekehrt) und fragt die Endzeit ab. Abschließen ist trotzdem möglich; Esc oder „Zurück zur Sitzung“ bricht ab. Die Prüfung steht in `app/closing-check.ts`.
+
+## TOP entfernen mit Rückfrage
+
+„TOP entfernen“ fragt vorher nach und nennt, was mit entfernt wird (Notizen, Beschluss, Abstimmung, Anlagen). Danach lässt sich das Entfernen 10 Sekunden lang über „Rückgängig“ zurücknehmen. Anlagen des TOPs werden erst nach Ablauf dieser Frist aus dem verschlüsselten Speicher gelöscht. Text der Rückfrage: `app/top-removal.ts`.

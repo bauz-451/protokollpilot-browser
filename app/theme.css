@@ -456,3 +456,7 @@ header {
 .closingIssues strong{color:#7a4a00}
 .closingOk{color:var(--ok);font-weight:600}
 .closingEnd{display:flex;flex-direction:column;gap:4px;margin:12px 0;font-weight:600;max-width:180px}
+
+/* F4: Rückgängig nach TOP-Entfernen */
+.undoBar{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:16px;background:var(--navy);color:#fff;padding:10px 16px;border-radius:4px;box-shadow:0 4px 16px rgba(0,0,0,.2)}
+.undoBar button{background:#fff;color:var(--navy);border:0;border-radius:3px;padding:6px 12px;font-weight:600;cursor:pointer}
