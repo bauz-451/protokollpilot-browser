@@ -100,3 +100,7 @@ Eine neue Sitzung startet ohne vorausgefüllte Angaben, die im Protokoll als Tat
 ## TOP entfernen mit Rückfrage
 
 „TOP entfernen“ fragt vorher nach und nennt, was mit entfernt wird (Notizen, Beschluss, Abstimmung, Anlagen). Danach lässt sich das Entfernen 10 Sekunden lang über „Rückgängig“ zurücknehmen. Anlagen des TOPs werden erst nach Ablauf dieser Frist aus dem verschlüsselten Speicher gelöscht. Text der Rückfrage: `app/top-removal.ts`.
+
+## Dialogfenster
+
+Alle Fenster (Abstimmung, Abschluss, Auszug, Pseudonymisieren, Papiernotizen) nutzen `app/dialog-frame.tsx`: Dialogrolle für Vorlesesoftware, Fokus springt beim Öffnen ins erste Eingabefeld, Tab bleibt im Fenster, Esc schließt, danach kehrt der Fokus zum auslösenden Knopf zurück.
