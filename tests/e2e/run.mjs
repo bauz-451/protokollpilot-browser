@@ -125,6 +125,21 @@ await step("Beschlussfähigkeit nach § 33 Abs. 2 BetrVG wird angezeigt", async 
   await page.getByRole("button", { name: "Abbrechen" }).click();
 });
 
+await step("Dialogfenster: Fokus im Fenster, Tab bleibt drin, Esc schließt", async () => {
+  const opener = page.getByRole("button", { name: /Abstimmung erfassen/ }).first();
+  await opener.click();
+  const dialog = page.getByRole("dialog", { name: "Abstimmung erfassen" });
+  await dialog.waitFor();
+  const inside = () => page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]'));
+  if (!(await inside())) throw new Error("Fokus nicht im Fenster");
+  for (let i = 0; i < 25; i++) await page.keyboard.press("Tab");
+  if (!(await inside())) throw new Error("Tab verlässt das Fenster");
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "detached" });
+  const back = await page.evaluate(() => document.activeElement?.textContent || "");
+  if (!/Abstimmung erfassen/.test(back)) throw new Error(`Fokus nicht zurück: ${back}`);
+});
+
 await step("Anlage hochladen und über den Service Worker anzeigen", async () => {
   const png = await pngWithText("Anlage");
   const inputs = await page.locator('input[type="file"]').all();

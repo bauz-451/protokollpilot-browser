@@ -26,6 +26,7 @@ import { type Formalities, emptyFormalities, formalityChecks, normalizeFormaliti
 import { CONFIDENTIAL_LABEL, confidentialWarning } from "./confidential";
 import { closingIssues, isValidTime } from "./closing-check";
 import { UNDO_SECONDS, removeTopQuestion } from "./top-removal";
+import { DialogFrame } from "./dialog-frame";
 
 type Vote = {
   yes: number;
@@ -3501,18 +3502,13 @@ export default function Home() {
         )}
       </section>
       {pseudoDialog && (
-        <div className="modalBackdrop">
-          <section
-            className="modal extractModal"
-            role="dialog"
-            aria-label="Namen pseudonymisieren"
-          >
+        <DialogFrame label="Namen pseudonymisieren" className="modal extractModal" onClose={() => setPseudoDialog(null)}>
             <div className="modalHead">
               <div>
                 <p className="eyebrow">Datensparsamkeit</p>
                 <h2>Namen pseudonymisieren</h2>
               </div>
-              <button onClick={() => setPseudoDialog(null)}>×</button>
+              <button aria-label="Schließen" onClick={() => setPseudoDialog(null)}>×</button>
             </div>
             {pseudoDialog.done ? (
               <>
@@ -3647,12 +3643,10 @@ export default function Home() {
                 </div>
               </>
             )}
-          </section>
-        </div>
+        </DialogFrame>
       )}
       {closingDialog && (
-        <div className="modalBackdrop" onKeyDown={(e) => { if (e.key === "Escape") setClosingDialog(null); }}>
-          <section className="modal closingModal" role="dialog" aria-modal="true" aria-label="Sitzung abschließen">
+        <DialogFrame label="Sitzung abschließen" className="modal closingModal" onClose={() => setClosingDialog(null)}>
             <div className="modalHead">
               <div>
                 <p className="eyebrow">Vor dem Abschluss</p>
@@ -3699,22 +3693,16 @@ export default function Home() {
                 {openClosingIssues.length ? "Trotzdem abschließen" : "Sitzung abschließen"}
               </button>
             </div>
-          </section>
-        </div>
+        </DialogFrame>
       )}
       {extractDialog && (
-        <div className="modalBackdrop">
-          <section
-            className="modal extractModal"
-            role="dialog"
-            aria-label="Auszug nach § 34 Abs. 2 BetrVG"
-          >
+        <DialogFrame label="Auszug nach § 34 Abs. 2 BetrVG" className="modal extractModal" onClose={() => setExtractDialog(null)}>
             <div className="modalHead">
               <div>
                 <p className="eyebrow">§ 34 Abs. 2 BetrVG</p>
                 <h2>Auszug aus der Niederschrift</h2>
               </div>
-              <button onClick={() => setExtractDialog(null)}>×</button>
+              <button aria-label="Schließen" onClick={() => setExtractDialog(null)}>×</button>
             </div>
             <p className="micro">
               Arbeitgeber oder Gewerkschaftsbeauftragte erhalten nur den Teil
@@ -3805,8 +3793,7 @@ export default function Home() {
                 Auszug als PDF speichern / drucken
               </button>
             </div>
-          </section>
-        </div>
+        </DialogFrame>
       )}
       {showVote && (
         <VoteModal
@@ -3821,14 +3808,13 @@ export default function Home() {
         />
       )}
       {showHandwriting && (
-        <div className="modalBackdrop">
-          <section className="modal handwritingModal">
+        <DialogFrame label="Papiernotizen übernehmen" className="modal handwritingModal" onClose={() => setShowHandwriting(false)}>
             <div className="modalHead">
               <div>
                 <p className="eyebrow">Lokale Handschrifterkennung</p>
                 <h2>Papiernotizen übernehmen</h2>
               </div>
-              <button onClick={() => setShowHandwriting(false)}>×</button>
+              <button aria-label="Schließen" onClick={() => setShowHandwriting(false)}>×</button>
             </div>
             <p className="scanHint">
               Fotografiere das Blatt möglichst gerade, hell und ohne Schatten
@@ -3907,8 +3893,7 @@ export default function Home() {
                 An Live-Notizen anhängen
               </button>
             </div>
-          </section>
-        </div>
+        </DialogFrame>
       )}
     </main>
   );
@@ -4660,14 +4645,13 @@ function VoteModal({
   const voteCheck = voteQuorum(fixedMembers, v);
   const set = (k: keyof Vote, val: any) => setV((x) => ({ ...x, [k]: val }));
   return (
-    <div className="modalBackdrop">
-      <section className="modal">
+    <DialogFrame label="Abstimmung erfassen" onClose={onClose}>
         <div className="modalHead">
           <div>
             <p className="eyebrow">Beschlussfassung</p>
             <h2>Abstimmung erfassen</h2>
           </div>
-          <button onClick={onClose}>×</button>
+          <button aria-label="Schließen" onClick={onClose}>×</button>
         </div>
         <label>
           Beschlusswortlaut
@@ -4750,7 +4734,6 @@ function VoteModal({
             Abstimmung übernehmen
           </button>
         </div>
-      </section>
-    </div>
+    </DialogFrame>
   );
 }
