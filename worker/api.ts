@@ -5,6 +5,7 @@
  * Papierkorb und Löschmarker exakt so arbeiten wie bisher.
  */
 import { protocolsApi } from "./protocol-service";
+import { decisionsApi } from "./decision-service";
 
 import type { D1Database, R2Bucket } from "./types";
 export interface Env {
@@ -249,6 +250,7 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   if (url.pathname.endsWith("/api/profile")) return profileApi(request, env);
   if (url.pathname.endsWith("/api/protocols")) return protocolsApi(request, env);
+  if (url.pathname.endsWith("/api/decisions")) return decisionsApi(request, env);
   if (url.pathname.endsWith("/api/attachments")) return attachmentsApi(request, env);
   return json({ error: "Nicht gefunden" }, 404);
 }

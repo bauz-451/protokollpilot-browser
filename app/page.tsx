@@ -14,6 +14,7 @@ import { useFolderBackup } from "./folder-backup";
 import { VaultPanel, lockNow } from "../src/VaultGate";
 import { KnowledgeBase } from "../src/KnowledgeBase";
 import { Agent } from "../src/Agent";
+import { DecisionRegister } from "../src/DecisionRegister";
 import { gcm } from "@noble/ciphers/aes.js";
 import { pbkdf2 } from "@noble/hashes/pbkdf2.js";
 import { sha256 } from "@noble/hashes/sha2.js";
@@ -363,7 +364,7 @@ export default function Home() {
   const [sessionReady, setSessionReady] = useState(false);
   const [active, setActive] = useState(0);
   const [tab, setTab] = useState<
-    "sitzung" | "daten" | "protokoll" | "archiv" | "wissen" | "agent" | "schutz"
+    "sitzung" | "daten" | "protokoll" | "archiv" | "beschluesse" | "wissen" | "agent" | "schutz"
   >("sitzung");
   const [menuOpen, setMenuOpen] = useState(true);
   const [agendaOpen, setAgendaOpen] = useState(true);
@@ -530,7 +531,7 @@ export default function Home() {
     return saveProtocol(latestSessionRef.current);
   }
 
-  async function navigate(destination: "home" | "archiv") {
+  async function navigate(destination: "home" | "archiv" | "beschluesse") {
     if (transitionRef.current) return;
     transitionRef.current = true; setTransitionBusy(true);
     try {
@@ -538,6 +539,7 @@ export default function Home() {
       setPendingImport(null);
       setAppMode(destination === "home" ? "home" : "workspace");
       if (destination === "archiv") {setTab("archiv"); void loadArchives();}
+      if (destination === "beschluesse") setTab("beschluesse");
     } finally {transitionRef.current = false; setTransitionBusy(false);}
   }
 
@@ -2151,6 +2153,13 @@ export default function Home() {
               <span>Archiv</span>
             </button>
             <button
+              className={tab === "beschluesse" ? "active" : ""}
+              onClick={() => void navigate("beschluesse")}
+            >
+              <span className="navIcon">☰</span>
+              <span>Beschlüsse</span>
+            </button>
+            <button
               className={tab === "wissen" ? "active" : ""}
               onClick={() => setTab("wissen")}
             >
@@ -2216,6 +2225,8 @@ export default function Home() {
                       ? "Sitzungsprotokoll"
                       : tab === "archiv"
                         ? "Protokollarchiv"
+                        : tab === "beschluesse"
+                          ? "Beschlussregister"
                         : tab === "wissen"
                           ? "Wissensbestand"
                           : tab === "agent"
@@ -3298,6 +3309,9 @@ export default function Home() {
         )}
         {tab === "wissen" && <KnowledgeBase />}
         {tab === "agent" && <Agent />}
+        {tab === "beschluesse" && (
+          <DecisionRegister onOpenProtocol={(id) => void openProtocol(id)} />
+        )}
         {tab === "schutz" && (
           <div className="securityPage">
             <VaultPanel />

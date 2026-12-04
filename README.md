@@ -33,6 +33,10 @@ installiert und es gibt keinen Server, der Protokollinhalte empfängt.
 
 Der Sitzungsassistent zeigt unter „Nach der Sitzung“, was für eine wirksame Niederschrift noch fehlt: Unterschrift von Vorsitz und einem weiteren Mitglied, eigenhändige Anwesenheitsliste, Bestätigungen in Textform bei Video- oder Telefonteilnahme, Abschrift für Arbeitgeber oder Gewerkschaft und Einwendungen. Abgehakt wird unter „Sitzungsdaten“. Gespeichert werden nur Ja/Nein-Angaben, keine Namen.
 
+## Beschlussregister
+
+Der Reiter „Beschlüsse“ listet alle Beschlüsse (TOPs mit Beschlusswortlaut oder Abstimmung) aus allen gespeicherten Protokollen. Umsetzungsstand, Frist und Notiz werden je Beschluss in der verschlüsselten lokalen Datenbank gespeichert (Tabelle `decision_tracking`), getrennt vom Protokoll. Fristen trägt man selbst ein; überschrittene Fristen werden hervorgehoben. Beim endgültigen Löschen eines Protokolls werden seine Einträge mit gelöscht.
+
 ## Auszug nach § 34 Abs. 2 BetrVG
 
 Unter „Protokoll“ erzeugt „Auszug (§ 34 Abs. 2)“ eine Druck-/PDF-Fassung nur mit den TOPs, an denen Arbeitgeber oder Gewerkschaftsbeauftragte teilgenommen haben. Anwesenheit, Gäste, Gespräche außerhalb der Tagesordnung und Anlagen sind nie enthalten; Diskussion und Wortbeiträge nur, wenn ausdrücklich angehakt.
