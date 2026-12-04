@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <!--
+      Eigene Download-Seite für das Sprachmodell. Nur diese Seite darf Verbindungen
+      zu Hugging Face (Modelldateien) und GitHub (Modellprogramm) aufbauen.
+      Sie liest keine Daten aus dem Tresor und sendet keine Inhalte.
+    -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <title>Sprachmodell herunterladen – ProtokollPilot</title>
+  </head>
+  <body>
+    <main id="modell" style="max-width:720px;margin:40px auto;padding:0 16px;font-family:system-ui,sans-serif;color:#102c40;line-height:1.5">
+      <h1>Sprachmodell herunterladen</h1>
+      <p>Diese Seite lädt das Sprachmodell für den KI-Agenten einmalig in den Speicher dieses Browsers. Danach läuft der Agent ohne Internet.</p>
+      <p><b>Datenschutz:</b> Es werden nur Modelldateien von Hugging Face und das Modellprogramm von GitHub abgerufen. Dabei ist deine IP-Adresse sichtbar. Diese Seite liest keine Inhalte aus deinem Tresor und sendet keine Daten.</p>
+      <p id="info">Wird geprüft …</p>
+      <p><button id="start" type="button" disabled>Herunterladen starten</button> <button id="loeschen" type="button" hidden>Modell vom Gerät löschen</button></p>
+      <progress id="balken" max="1" value="0" hidden style="width:100%"></progress>
+      <p id="status" role="status"></p>
+    </main>
+    <script type="module" src="./src/model-download.ts"></script>
+  </body>
+</html>
